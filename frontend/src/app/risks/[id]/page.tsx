@@ -149,7 +149,7 @@ function RiskCenterContent() {
       <div className="flex items-center space-x-2 text-xs">
         <span className="text-[#77766E] font-semibold flex items-center mr-2">
           <Filter className="w-3.5 h-3.5 mr-1" />
-          Filter Severity:
+          {t('filterSeverity')}
         </span>
         {['All', 'High', 'Medium', 'Low'].map(sev => (
           <button
@@ -201,7 +201,7 @@ function RiskCenterContent() {
               {/* Verbatim Excerpt */}
               <div className="bg-[#FFFFFF] p-3.5 rounded border border-[#D8D0C3]">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-[#77766E] block mb-1">
-                  Original Document Clause Excerpt:
+                  {t('riskExcerptLabel')}
                 </span>
                 <p className="font-serif text-xs text-[#252B29] leading-relaxed italic">
                   "{risk.original_text}"
@@ -211,7 +211,7 @@ function RiskCenterContent() {
               {/* Plain-Language Citizen Explanation */}
               <div className="space-y-1">
                 <span className="text-xs font-bold text-[#173D32] uppercase tracking-wider">
-                  Citizen Impact & Plain-Language Explanation:
+                  {t('riskImpactLabel')}
                 </span>
                 <p className="text-sm text-[#252B29] leading-relaxed">
                   {language === 'kn'
@@ -224,7 +224,7 @@ function RiskCenterContent() {
 
               {/* Legal Rationale */}
               <div className="bg-[#EAE1D1]/60 p-3.5 rounded border border-[#D8D0C3] text-xs text-[#252B29] space-y-1">
-                <strong className="text-[#173D32]">Reason for Identifying This Risk: </strong>
+                <strong className="text-[#173D32]">{t('riskReasonLabel')} </strong>
                 <p className="text-[#77766E]">{risk.legal_rationale}</p>
               </div>
 
@@ -232,7 +232,7 @@ function RiskCenterContent() {
               {risk.questions_to_ask && risk.questions_to_ask.length > 0 && (
                 <div className="pt-2">
                   <span className="text-xs font-bold text-[#173D32] uppercase tracking-wider block mb-2">
-                    Suggested Questions for Lawyer or Counterparty:
+                    {t('riskQuestionsLabel')}
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {risk.questions_to_ask.map((q, i) => (

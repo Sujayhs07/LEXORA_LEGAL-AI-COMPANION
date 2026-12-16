@@ -200,8 +200,9 @@ export const api = {
     return res.json();
   },
 
-  async getChatHistory(documentId: number): Promise<{ document_id: number; messages: ChatMessage[] }> {
-    const res = await fetch(`${API_BASE}/chat/${documentId}/history`, {
+  async getChatHistory(documentId: number, language?: string): Promise<{ document_id: number; messages: ChatMessage[] }> {
+    const query = language ? `?language=${encodeURIComponent(language)}` : '';
+    const res = await fetch(`${API_BASE}/chat/${documentId}/history${query}`, {
       headers: { ...getAuthHeader() },
     });
     if (!res.ok) throw new Error('Failed to fetch chat history');

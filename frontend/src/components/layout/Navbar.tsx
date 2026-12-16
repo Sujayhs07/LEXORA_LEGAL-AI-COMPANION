@@ -3,8 +3,8 @@
 /**
  * Top Sticky Editorial Navigation Bar (`Navbar`).
  *
- * What: Displays the LEXORA brand mark, auth-aware navigation links (`Home` always;
- *       `Dashboard` and `Upload` only after sign-in), EN/ಕನ್ನಡ/हिन्दी switcher, and Sign In/Out controls.
+ * What: Displays the LEXORA brand mark, auth-aware navigation links (`Home`, `Dashboard`,
+ *       and `Upload` shown only after sign-in), EN/ಕನ್ನಡ/हिन्दी switcher, and Sign In/Out controls.
  * Why: Keeps protected workspace links hidden until the user signs in and lets users
  *      switch languages from any page.
  * Used by: `frontend/src/app/layout.tsx`.
@@ -47,18 +47,18 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Navigation Links */}
+          {/* Navigation Links (only shown when signed in) */}
           <nav className="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm font-medium">
-            <Link
-              href="/"
-              className={`px-3 py-1.5 rounded transition-colors ${
-                pathname === '/' ? 'text-[#173D32] font-semibold bg-[#EAE1D1]' : 'text-[#77766E] hover:text-[#173D32]'
-              }`}
-            >
-              {t('navHome')}
-            </Link>
             {user && (
               <>
+                <Link
+                  href="/"
+                  className={`px-3 py-1.5 rounded transition-colors ${
+                    pathname === '/' ? 'text-[#173D32] font-semibold bg-[#EAE1D1]' : 'text-[#77766E] hover:text-[#173D32]'
+                  }`}
+                >
+                  {t('navHome')}
+                </Link>
                 <Link
                   href="/dashboard"
                   className={`px-3 py-1.5 rounded transition-colors ${

@@ -27,6 +27,115 @@ import {
   AlertCircle, BookOpen, Layers, MessageSquare, ExternalLink
 } from 'lucide-react';
 
+const FREQUENT_QUESTIONS_BY_CATEGORY: Record<string, Record<Language, string[]>> = {
+  'Rental / Lease Agreement': {
+    en: [
+      'What is the lock-in period and what happens if I leave early?',
+      'When and how will my security deposit be refunded?',
+      'Can the landlord enter the property without prior notice?',
+      'What penalty or late fee applies if rent is delayed?',
+    ],
+    kn: [
+      'ಲಾಕ್-ಇನ್ ಅವಧಿ ಎಷ್ಟು ಮತ್ತು ನಾನು ಮುಂಚಿತವಾಗಿ ಮನೆ ಖಾಲಿ ಮಾಡಿದರೆ ಏನಾಗುತ್ತದೆ?',
+      'ಭದ್ರತಾ ಠೇವಣಿಯನ್ನು ಯಾವಾಗ ಮತ್ತು ಹೇಗೆ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ?',
+      'ಮನೆಮಾಲೀಕರು ಪೂರ್ವ ಸೂಚನೆ ನೀಡದೆ ಮನೆಗೆ ಪ್ರವೇಶಿಸಬಹುದೇ?',
+      'ಬಾಡಿಗೆ ಪಾವತಿ ವಿಳಂಬವಾದರೆ ಯಾವ ದಂಡ ಅಥವಾ ಬಡ್ಡಿ ವಿಧಿಸಲಾಗುತ್ತದೆ?',
+    ],
+    hi: [
+      'लॉक-इन अवधि क्या है और जल्दी घर छोड़ने पर क्या होता है?',
+      'मेरी सुरक्षा जमा कब और कैसे वापस होगी?',
+      'क्या मकान मालिक बिना पूर्व सूचना के परिसर में प्रवेश कर सकता है?',
+      'किराया देर से देने पर क्या जुर्माना या ब्याज लगता है?',
+    ],
+  },
+  'Employment Contract': {
+    en: [
+      'Is there a service bond or compensation if I resign early?',
+      'Does this contract include a post-employment non-compete restriction?',
+      'Can the employer terminate me immediately without notice?',
+      'What are the probation period, notice period, and salary terms?',
+    ],
+    kn: [
+      'ನಾನು ಮುಂಚಿತವಾಗಿ ರಾಜೀನಾಮೆ ನೀಡಿದರೆ ಸೇವಾ ಬಾಂಡ್ ಅಥವಾ ಪರಿಹಾರ ಪಾವತಿಸಬೇಕೇ?',
+      'ಕೆಲಸ ಬಿಟ್ಟ ನಂತರ ಸ್ಪರ್ಧಿ ಕಂಪನಿಗಳಲ್ಲಿ ಕೆಲಸ ಮಾಡದಂತೆ ನಿರ್ಬಂಧವಿದೆಯೇ?',
+      'ಕಂಪನಿಯು ಯಾವುದೇ ಮುನ್ಸೂಚನೆ ಇಲ್ಲದೆ ನನ್ನನ್ನು ತಕ್ಷಣವೇ ವಜಾಗೊಳಿಸಬಹುದೇ?',
+      'ಪ್ರೊಬೇಷನ್ ಅವಧಿ, ನೋಟಿಸ್ ಅವಧಿ ಮತ್ತು ವೇತನದ ನಿಯಮಗಳು ಯಾವುವು?',
+    ],
+    hi: [
+      'क्या जल्दी इस्तीफा देने पर कोई सर्विस बॉन्ड या मुआवजा देना होगा?',
+      'क्या इसमें नौकरी छोड़ने के बाद प्रतिस्पर्धी कंपनी में काम करने पर रोक है?',
+      'क्या नियोक्ता बिना नोटिस के मुझे तुरंत नौकरी से निकाल सकता है?',
+      'प्रोबेशन अवधि, नोटिस पीरियड और वेतन की शर्तें क्या हैं?',
+    ],
+  },
+  'Non-Disclosure Agreement (NDA)': {
+    en: [
+      'How long do the confidentiality obligations last?',
+      'Are publicly known facts or court orders excluded from confidentiality?',
+      'What happens to confidential files after this agreement ends?',
+      'Where will legal disputes be resolved and which governing law applies?',
+    ],
+    kn: [
+      'ಗೌಪ್ಯತೆಯ ಬಾಧ್ಯತೆಗಳು ಎಷ್ಟು ವರ್ಷಗಳವರೆಗೆ ಮುಂದುವರಿಯುತ್ತವೆ?',
+      'ಸಾರ್ವಜನಿಕವಾಗಿ ಲಭ್ಯವಿರುವ ಮಾಹಿತಿ ಅಥವಾ ನ್ಯಾಯಾಲಯದ ಆದೇಶಗಳಿಗೆ ವಿನಾಯಿತಿ ಇದೆಯೇ?',
+      'ಒಪ್ಪಂದ ಮುಗಿದ ನಂತರ ಗೌಪ್ಯ ದಾಖಲೆಗಳನ್ನು ಏನು ಮಾಡಬೇಕು?',
+      'ಕಾನೂನು ವಿವಾದಗಳನ್ನು ಎಲ್ಲಿ ಇತ್ಯರ್ಥಪಡಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಯಾವ ಕಾನೂನು ಅನ್ವಯಿಸುತ್ತದೆ?',
+    ],
+    hi: [
+      'गोपनीयता की शर्तें कितने समय तक लागू रहेंगी?',
+      'क्या सार्वजनिक जानकारी या कोर्ट के आदेश को गोपनीयता से छूट दी गई है?',
+      'अनुबंध समाप्त होने पर गोपनीय फाइलों का क्या करना होगा?',
+      'कानूनी विवाद कहाँ सुलझाए जाएंगे और कौन सा कानून लागू होगा?',
+    ],
+  },
+  'Consumer Loan Agreement': {
+    en: [
+      'What are the interest rate, processing fees, and EMI schedule?',
+      'Is there any prepayment or foreclosure penalty for closing the loan early?',
+      'What penalty or default interest applies if an EMI is missed?',
+      'Is there a grace period or written notice before declaring default?',
+    ],
+    kn: [
+      'ಬಡ್ಡಿ ದರ, ಸಂಸ್ಕರಣಾ ಶುಲ್ಕ ಮತ್ತು EMI ಪಾವತಿ ವಿವರಗಳು ಯಾವುವು?',
+      'ಅವಧಿಗೂ ಮುನ್ನ ಸಾಲ ಮುಕ್ತಾಯಗೊಳಿಸಿದರೆ ಪೂರ್ವಪಾವತಿ ದಂಡವಿದೆಯೇ?',
+      'EMI ತಪ್ಪಿದರೆ ಯಾವ ದಂಡ ಬಡ್ಡಿ ಅಥವಾ ಕ್ರಮ ಜರುಗಿಸಲಾಗುತ್ತದೆ?',
+      'ಡೀಫಾಲ್ಟ್ ಘೋಷಿಸುವ ಮೊದಲು ಕಾಲಾವಕಾಶ ಅಥವಾ ಲಿಖಿತ ನೋಟಿಸ್ ನೀಡಲಾಗುತ್ತದೆಯೇ?',
+    ],
+    hi: [
+      'ब्याज दर, प्रोसेसिंग शुल्क और ईएमआई शेड्यूल क्या है?',
+      'क्या समय से पहले ऋण बंद करने पर कोई प्रीपेमेंट या फोरक्लोज़र पेनल्टी है?',
+      'ईएमआई चूकने पर क्या डिफ़ॉल्ट ब्याज या कार्रवाई लागू होती है?',
+      'डिफ़ॉल्ट घोषित करने से पहले क्या कोई ग्रेस पीरियड या लिखित नोटिस मिलता है?',
+    ],
+  },
+  default: {
+    en: [
+      'Can either party terminate this contract with written notice?',
+      'Are there automatic penalty clauses or deposit forfeitures?',
+      'Is there any cap on liability or one-sided indemnity clause?',
+      'What are the payment timelines and governing law?',
+    ],
+    kn: [
+      'ಯಾವುದೇ ಪಕ್ಷವು ಲಿಖಿತ ಸೂಚನೆ ನೀಡಿ ಈ ಒಪ್ಪಂದವನ್ನು ರದ್ದುಗೊಳಿಸಬಹುದೇ?',
+      'ದಂಡ ವಿಧಿಸುವ ಅಥವಾ ಠೇವಣಿ ಮುಟ್ಟುಗೋಲು ಹಾಕಿಕೊಳ್ಳುವ ಷರತ್ತುಗಳಿವೆಯೇ?',
+      'ನಷ್ಟದ ಹೊಣೆಗಾರಿಕೆಗೆ ಮಿತಿ ಇದೆಯೇ ಅಥವಾ ಏಕಪಕ್ಷೀಯ ಇಂಡೆಮ್ನಿಟಿ ಷರತ್ತಿದೆಯೇ?',
+      'ಪಾವತಿ ಗಡುವು ಮತ್ತು ಅನ್ವಯಿಸುವ ಕಾನೂನು ಯಾವುದು?',
+    ],
+    hi: [
+      'क्या कोई भी पक्ष लिखित सूचना देकर इस अनुबंध को समाप्त कर सकता है?',
+      'क्या इसमें स्वतः जुर्माना या जमा राशि जब्त करने की शर्तें हैं?',
+      'क्या देनदारी की कोई सीमा है या एकतरफा क्षतिपूर्ति खंड है?',
+      'भुगतान की समय सीमा और लागू कानून क्या हैं?',
+    ],
+  },
+};
+
+/** Returns frequent category-tailored sample questions in the active UI language. */
+function getFrequentQuestions(category: string | undefined, language: Language): string[] {
+  const bucket = (category && FREQUENT_QUESTIONS_BY_CATEGORY[category]) || FREQUENT_QUESTIONS_BY_CATEGORY.default;
+  return bucket[language] || bucket.en;
+}
+
 export default function AnalysisStudioPage() {
   return (
     <RequireAuth>
@@ -55,7 +164,17 @@ function AnalysisStudioContent() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [inputQuery, setInputQuery] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
-  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  /** Scrolls only the AI Guidance message container without moving the outer page viewport. */
+  const scrollChatToBottom = () => {
+    setTimeout(() => {
+      const container = chatContainerRef.current;
+      if (container) {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
+    }, 60);
+  };
 
   // Load document and existing analysis
   const loadData = async () => {
@@ -73,9 +192,9 @@ function AnalysisStudioContent() {
         await triggerAnalysis();
       }
 
-      // Load chat history
+      // Load chat history in the currently active UI language
       try {
-        const history = await api.getChatHistory(documentId);
+        const history = await api.getChatHistory(documentId, language);
         setChatMessages(history.messages);
       } catch (e) {
         // chat history empty
@@ -104,6 +223,15 @@ function AnalysisStudioContent() {
       loadData();
     }
   }, [documentId, user]);
+
+  // Re-fetch chat history in the active language whenever user switches EN / ಕನ್ನಡ / हिन्दी
+  useEffect(() => {
+    if (!user || !document || sendingChat) return;
+    api
+      .getChatHistory(documentId, language)
+      .then((history) => setChatMessages(history.messages))
+      .catch(() => {});
+  }, [language, documentId, user]);
 
   // Navigate directly from finding or citation to matching clause on left pane
   const scrollToPassage = (pageNumber: number, matchText?: string) => {
@@ -145,11 +273,11 @@ function AnalysisStudioContent() {
     }, 50);
   };
 
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputQuery.trim() || sendingChat) return;
+  /** Submits a user or quick-sample question to the grounded RAG endpoint and appends the reply. */
+  const sendChatQuery = async (rawQuery: string) => {
+    const query = rawQuery.trim();
+    if (!query || sendingChat) return;
 
-    const query = inputQuery.trim();
     setInputQuery('');
     setSendingChat(true);
 
@@ -164,13 +292,12 @@ function AnalysisStudioContent() {
       created_at: new Date().toISOString()
     };
     setChatMessages(prev => [...prev, tempUserMsg]);
+    scrollChatToBottom();
 
     try {
       const res = await api.sendChatMessage(documentId, query, language);
       setChatMessages(prev => [...prev, res]);
-      setTimeout(() => {
-        chatScrollRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
+      scrollChatToBottom();
     } catch (e) {
       setChatMessages(prev => prev.filter(m => m.id !== tempId));
       setInputQuery(query);
@@ -179,6 +306,13 @@ function AnalysisStudioContent() {
       setSendingChat(false);
     }
   };
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendChatQuery(inputQuery);
+  };
+
+  const frequentQuestions = getFrequentQuestions(document?.category, language);
 
   if (loading) {
     return (
@@ -207,7 +341,7 @@ function AnalysisStudioContent() {
       <div className="bg-[#FAF6F0] border border-[#D8D0C3] p-4 rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-paper-sm">
         <div>
           <div className="flex items-center space-x-2 text-xs">
-            <Link href="/dashboard" className="text-[#77766E] hover:text-[#173D32]">Dashboard</Link>
+            <Link href="/dashboard" className="text-[#77766E] hover:text-[#173D32]">{t('navDashboard')}</Link>
             <ChevronRight className="w-3 h-3 text-[#D8D0C3]" />
             <span className="font-bold text-[#173D32]">{document.category}</span>
           </div>
@@ -225,7 +359,7 @@ function AnalysisStudioContent() {
                 ? 'bg-[#FEF7EE] text-[#9E641B] border border-[#E8CBA1]'
                 : 'bg-[#EEF7F2] text-[#1E5E45] border border-[#A3D4BE]'
             }`}>
-              Risk Profile: {analysis.overall_risk_level}
+              {t('studioRiskProfile')}: {analysis.overall_risk_level}
             </span>
           )}
 
@@ -236,7 +370,7 @@ function AnalysisStudioContent() {
             title="Re-run AI Analysis"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${analyzing ? 'animate-spin' : ''}`} />
-            <span>{analyzing ? 'Auditing...' : t('reAnalyze')}</span>
+            <span>{analyzing ? t('studioAuditing') : t('reAnalyze')}</span>
           </button>
 
           <button
@@ -260,7 +394,7 @@ function AnalysisStudioContent() {
               <span className="font-serif text-sm font-bold text-[#173D32]">{t('originalPassageHeader')}</span>
             </div>
             <span className="text-[11px] text-[#77766E] font-mono">
-              {document.chunks?.length || 0} Clauses Extracted
+              {document.chunks?.length || 0} {t('studioClausesExtracted')}
             </span>
           </div>
 
@@ -270,7 +404,7 @@ function AnalysisStudioContent() {
               <Search className="w-3.5 h-3.5 text-[#77766E] absolute left-2.5 top-2" />
               <input
                 type="text"
-                placeholder="Search raw contract text..."
+                placeholder={t('studioSearchPlaceholder')}
                 value={docSearch}
                 onChange={(e) => setDocSearch(e.target.value)}
                 className="w-full pl-8 pr-2 py-1 bg-[#FFFFFF] border border-[#D8D0C3] rounded text-xs text-[#252B29] focus:outline-none focus:border-[#173D32]"
@@ -298,7 +432,7 @@ function AnalysisStudioContent() {
                         {chunk.clause_heading || `Clause ${idx + 1}`}
                       </span>
                       <span className="text-[10px] font-sans text-[#77766E] bg-[#FAF6F0] px-1.5 py-0.5 rounded border border-[#D8D0C3]">
-                        Page {chunk.page_number}
+                        {t('pageLabel')} {chunk.page_number}
                       </span>
                     </div>
                     <p className="whitespace-pre-line text-xs font-sans text-[#252B29] leading-relaxed">
@@ -412,7 +546,7 @@ function AnalysisStudioContent() {
           </div>
 
           {/* Tab Content Body */}
-          <div className="flex-1 overflow-y-auto p-5">
+          <div className={`flex-1 min-h-0 p-5 ${activeTab === 'chat' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
             {/* 1. OVERVIEW & PLAIN-LANGUAGE SUMMARY */}
             {activeTab === 'summary' && (
               <div className="space-y-6">
@@ -439,21 +573,22 @@ function AnalysisStudioContent() {
                   <div className="bg-[#FAF6F0] border border-[#D8D0C3] p-4 rounded-lg space-y-3">
                     <h4 className="font-serif text-sm font-bold text-[#173D32] flex items-center space-x-1.5">
                       <HelpCircle className="w-4 h-4 text-[#B77B50]" />
-                      <span>Suggested Questions for Citizen Review</span>
+                      <span>{t('studioSuggestedQuestions')}</span>
                     </h4>
                     <div className="space-y-2">
-                      {analysis.suggested_questions.map((q, idx) => (
-                        <div
+                      {(language === 'en' ? analysis.suggested_questions : frequentQuestions).map((q, idx) => (
+                        <button
                           key={idx}
+                          type="button"
                           onClick={() => {
                             setActiveTab('chat');
-                            setInputQuery(q);
+                            sendChatQuery(q);
                           }}
-                          className="cursor-pointer text-xs bg-[#FFFFFF] hover:bg-[#FBF8F3] border border-[#D8D0C3] p-2.5 rounded text-[#252B29] flex items-center justify-between group transition-colors"
+                          className="w-full text-left cursor-pointer text-xs bg-[#FFFFFF] hover:bg-[#FBF8F3] border border-[#D8D0C3] p-2.5 rounded text-[#252B29] flex items-center justify-between group transition-colors"
                         >
                           <span>{q}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#B77B50] group-hover:translate-x-1 transition-transform" />
-                        </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#B77B50] shrink-0 group-hover:translate-x-1 transition-transform" />
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -466,7 +601,7 @@ function AnalysisStudioContent() {
               <div className="space-y-6">
                 <div>
                   <h4 className="font-serif text-base font-bold text-[#173D32] mb-3">
-                    Contractual Obligations & Deadlines
+                    {t('studioObligationsTitle')}
                   </h4>
                   <div className="space-y-3">
                     {analysis?.key_obligations?.map((ob, idx) => (
@@ -482,7 +617,7 @@ function AnalysisStudioContent() {
                         <p className="text-[#252B29] font-medium">{ob.obligation}</p>
                         {ob.consequence && (
                           <p className="text-[11px] text-[#992E2E]">
-                            <strong>Consequence of Default:</strong> {ob.consequence}
+                            <strong>{t('studioConsequenceDefault')}</strong> {ob.consequence}
                           </p>
                         )}
                       </div>
@@ -493,7 +628,7 @@ function AnalysisStudioContent() {
                 {analysis?.party_rights && analysis.party_rights.length > 0 && (
                   <div>
                     <h4 className="font-serif text-base font-bold text-[#173D32] mb-3">
-                      Explicit Party Rights
+                      {t('studioPartyRightsTitle')}
                     </h4>
                     <div className="space-y-3">
                       {analysis.party_rights.map((r, idx) => (
@@ -502,7 +637,7 @@ function AnalysisStudioContent() {
                           <p className="text-[#252B29]">{r.right}</p>
                           {r.condition && (
                             <p className="text-[11px] text-[#77766E]">
-                              <em>Condition:</em> {r.condition}
+                              <em>{t('studioCondition')}</em> {r.condition}
                             </p>
                           )}
                         </div>
@@ -524,7 +659,7 @@ function AnalysisStudioContent() {
                     href={`/risks/${document.id}`}
                     className="text-xs font-semibold text-[#992E2E] hover:underline flex items-center space-x-1"
                   >
-                    <span>Open Full Risk Center</span>
+                    <span>{t('studioOpenRiskCenter')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </Link>
                 </div>
@@ -572,14 +707,14 @@ function AnalysisStudioContent() {
                     </p>
 
                     <div className="bg-[#FAF6F0] p-2.5 rounded border border-[#D8D0C3] text-[11px] space-y-1">
-                      <strong className="text-[#173D32]">Legal Rationale: </strong>
+                      <strong className="text-[#173D32]">{t('studioLegalRationale')} </strong>
                       <span className="text-[#77766E]">{risk.legal_rationale}</span>
                     </div>
 
                     {risk.questions_to_ask && risk.questions_to_ask.length > 0 && (
                       <div className="pt-1">
                         <span className="text-[11px] font-semibold text-[#173D32] block mb-1">
-                          Questions to ask a lawyer or landlord/employer:
+                          {t('studioQuestionsToAsk')}
                         </span>
                         <ul className="list-disc list-inside text-[11px] text-[#77766E] space-y-0.5">
                           {risk.questions_to_ask.map((q, i) => (
@@ -604,7 +739,7 @@ function AnalysisStudioContent() {
                     href={`/missing-clauses/${document.id}`}
                     className="text-xs font-semibold text-[#B77B50] hover:underline flex items-center space-x-1"
                   >
-                    <span>Open Checklist View</span>
+                    <span>{t('studioOpenChecklist')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </Link>
                 </div>
@@ -639,7 +774,7 @@ function AnalysisStudioContent() {
 
                     {mc.recommended_standard_language && (
                       <div className="bg-[#FAF6F0] p-3 rounded border border-[#D8D0C3] text-[11px] space-y-1">
-                        <strong className="text-[#173D32]">Recommended Protective Language to Insert:</strong>
+                        <strong className="text-[#173D32]">{t('studioRecommendedLanguage')}</strong>
                         <p className="font-serif italic text-[#252B29]">"{mc.recommended_standard_language}"</p>
                       </div>
                     )}
@@ -652,7 +787,7 @@ function AnalysisStudioContent() {
             {activeTab === 'unclear' && (
               <div className="space-y-4">
                 <span className="text-xs text-[#77766E] block pb-2 border-b border-[#D8D0C3]">
-                  Detected ambiguous or one-sided legal terminology in this agreement
+                  {t('studioUnclearHeader')}
                 </span>
 
                 {analysis?.unclear_terms && analysis.unclear_terms.length > 0 ? (
@@ -676,7 +811,7 @@ function AnalysisStudioContent() {
                   ))
                 ) : (
                   <div className="p-8 text-center text-xs text-[#77766E]">
-                    No severe ambiguous phrases detected.
+                    {t('studioUnclearNone')}
                   </div>
                 )}
               </div>
@@ -684,15 +819,39 @@ function AnalysisStudioContent() {
 
             {/* 6. INTERACTIVE MULTILINGUAL GROUNDED CHAT */}
             {activeTab === 'chat' && (
-              <div className="flex flex-col h-full space-y-3">
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1 max-h-[360px]">
+              <div className="flex flex-col flex-1 min-h-0 space-y-3">
+                <div ref={chatContainerRef} className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
                   {chatMessages.length === 0 ? (
-                    <div className="p-8 text-center space-y-2 text-[#77766E]">
-                      <MessageSquare className="w-8 h-8 text-[#B77B50] mx-auto opacity-70" />
-                      <h4 className="font-serif text-base font-bold text-[#173D32]">Ask LEXORA About This Document</h4>
-                      <p className="text-xs max-w-sm mx-auto">
-                        Ask any question in English, Kannada, or Hindi. Every answer is strictly grounded in this document with clause citations.
-                      </p>
+                    <div className="p-4 sm:p-6 space-y-5">
+                      <div className="text-center space-y-2 text-[#77766E]">
+                        <MessageSquare className="w-8 h-8 text-[#B77B50] mx-auto opacity-70" />
+                        <h4 className="font-serif text-base font-bold text-[#173D32]">{t('chatTitle')}</h4>
+                        <p className="text-xs max-w-sm mx-auto">
+                          {t('chatSubtitle')}
+                        </p>
+                      </div>
+
+                      {/* Clickable Frequent Sample Questions */}
+                      <div className="bg-[#FFFFFF] border border-[#D8D0C3] p-4 rounded-lg space-y-2.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B77B50] flex items-center space-x-1.5">
+                          <HelpCircle className="w-3.5 h-3.5" />
+                          <span>{t('frequentQuestionsTitle')}</span>
+                        </span>
+                        <div className="grid grid-cols-1 gap-2">
+                          {frequentQuestions.map((q, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              disabled={sendingChat}
+                              onClick={() => sendChatQuery(q)}
+                              className="w-full text-left text-xs bg-[#FAF6F0] hover:bg-[#FBF8F3] hover:border-[#B77B50] border border-[#D8D0C3] px-3 py-2 rounded text-[#173D32] flex items-center justify-between gap-2 group transition-colors disabled:opacity-50"
+                            >
+                              <span>{q}</span>
+                              <ArrowRight className="w-3.5 h-3.5 text-[#B77B50] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     chatMessages.map((msg, i) => (
@@ -706,7 +865,7 @@ function AnalysisStudioContent() {
                       >
                         <div className="flex justify-between items-center text-[10px] opacity-75">
                           <span className="font-semibold uppercase tracking-wider">
-                            {msg.role === 'user' ? 'You' : 'LEXORA Companion'}
+                            {msg.role === 'user' ? t('chatUserLabel') : t('chatAssistantLabel')}
                           </span>
                           <span>{msg.language.toUpperCase()}</span>
                         </div>
@@ -716,7 +875,7 @@ function AnalysisStudioContent() {
                         {msg.citations && msg.citations.length > 0 && (
                           <div className="pt-2 border-t border-[#D8D0C3]/60 space-y-1">
                             <span className="text-[10px] uppercase font-bold text-[#B77B50] block">
-                              Supporting Document Citations:
+                              {t('chatCitationsLabel')}
                             </span>
                             <div className="space-y-1">
                               {msg.citations.map((c, idx) => (
@@ -726,7 +885,7 @@ function AnalysisStudioContent() {
                                   className="cursor-pointer bg-[#FAF6F0] hover:bg-[#FBF8F3] p-1.5 rounded border border-[#D8D0C3] flex items-center justify-between text-[10px] text-[#173D32]"
                                 >
                                   <span>
-                                    <strong>Page {c.page_number}:</strong> {c.clause_heading}
+                                    <strong>{t('pageLabel')} {c.page_number}:</strong> {c.clause_heading}
                                   </span>
                                   <ArrowRight className="w-3 h-3 text-[#B77B50]" />
                                 </div>
@@ -737,8 +896,29 @@ function AnalysisStudioContent() {
                       </div>
                     ))
                   )}
-                  <div ref={chatScrollRef} />
                 </div>
+
+                {/* Compact Quick Sample Prompts once conversation has started */}
+                {chatMessages.length > 0 && (
+                  <div className="pt-2 border-t border-[#D8D0C3]/60 space-y-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#77766E] block">
+                      {t('quickPromptsLabel')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {frequentQuestions.map((q, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          disabled={sendingChat}
+                          onClick={() => sendChatQuery(q)}
+                          className="text-[11px] bg-[#FFFFFF] hover:bg-[#FBF8F3] hover:border-[#B77B50] border border-[#D8D0C3] px-2.5 py-1 rounded-full text-[#173D32] transition-colors disabled:opacity-50 text-left"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Input Bar */}
                 <form onSubmit={handleSendChat} className="flex gap-2 pt-2 border-t border-[#D8D0C3]">
@@ -761,7 +941,7 @@ function AnalysisStudioContent() {
                     className="px-4 py-2 bg-[#173D32] hover:bg-[#315D49] text-[#FFFFFF] rounded text-xs font-semibold disabled:opacity-50 transition-colors flex items-center space-x-1"
                   >
                     <Send className="w-3.5 h-3.5 text-[#B77B50]" />
-                    <span>{sendingChat ? 'Thinking...' : 'Ask'}</span>
+                    <span>{sendingChat ? t('chatThinkingBtn') : t('chatAskBtn')}</span>
                   </button>
                 </form>
               </div>

@@ -315,6 +315,16 @@ const UI_TRANSLATIONS: Record<string, Record<Language, string>> = {
     kn: 'ಎಐ ಮಾರ್ಗದರ್ಶನ',
     hi: 'एआई मार्गदर्शन',
   },
+  frequentQuestionsTitle: {
+    en: 'Frequently Asked Questions (Click to Ask)',
+    kn: 'ಸಾಮಾನ್ಯವಾಗಿ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು (ಕೇಳಲು ಕ್ಲಿಕ್ ಮಾಡಿ)',
+    hi: 'अक्सर पूछे जाने वाले प्रश्न (पूछने के लिए क्लिक करें)',
+  },
+  quickPromptsLabel: {
+    en: 'Quick Sample Questions:',
+    kn: 'ತ್ವರಿತ ಮಾದರಿ ಪ್ರಶ್ನೆಗಳು:',
+    hi: 'त्वरित नमूना प्रश्न:',
+  },
   plainLanguageTitle: {
     en: 'Plain-Language Explanation',
     kn: 'ಸರಳ ಭಾಷಾ ವಿವರಣೆ',
@@ -359,6 +369,346 @@ const UI_TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: 'Educational citizen information only. Not formal legal advice.',
     kn: 'ಶೈಕ್ಷಣಿಕ ನಾಗರಿಕ ಮಾಹಿತಿಗಾಗಿ ಮಾತ್ರ. ಅಧಿಕೃತ ಕಾನೂನು ಸಲಹೆಯಲ್ಲ.',
     hi: 'केवल शैक्षिक नागरिक सूचना के लिए। औपचारिक कानूनी सलाह नहीं।',
+  },
+  // Chat / AI Guidance UI
+  chatTitle: {
+    en: 'Ask LEXORA About This Document',
+    kn: 'ಈ ದಾಖಲೆಯ ಬಗ್ಗೆ ಲೆಕ್ಸೋರಾವನ್ನು ಕೇಳಿ',
+    hi: 'इस दस्तावेज़ के बारे में लेक्सोरा से पूछें',
+  },
+  chatSubtitle: {
+    en: 'Ask any question in English, Kannada, or Hindi. Every answer is strictly grounded in this document with clause citations.',
+    kn: 'ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಅಥವಾ ಹಿಂದಿಯಲ್ಲಿ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ. ಪ್ರತಿಯೊಂದು ಉತ್ತರವೂ ದಾಖಲೆಯ ಷರತ್ತುಗಳ ಸಾಕ್ಷ್ಯದೊಂದಿಗೆ ಬರುತ್ತದೆ.',
+    hi: 'अंग्रेजी, कन्नड़ या हिंदी में कोई भी प्रश्न पूछें। हर उत्तर इस दस्तावेज़ के अनुच्छेद प्रमाण के साथ दिया जाता है।',
+  },
+  chatUserLabel: {
+    en: 'You',
+    kn: 'ನೀವು',
+    hi: 'आप',
+  },
+  chatAssistantLabel: {
+    en: 'LEXORA Companion',
+    kn: 'ಲೆಕ್ಸೋರಾ ಸಹಾಯಕ',
+    hi: 'लेक्सोरा साथी',
+  },
+  chatCitationsLabel: {
+    en: 'Supporting Document Citations:',
+    kn: 'ಪೂರಕ ದಾಖಲೆ ಉಲ್ಲೇಖಗಳು:',
+    hi: 'सहायक दस्तावेज़ प्रमाण:',
+  },
+  chatAskBtn: {
+    en: 'Ask',
+    kn: 'ಕೇಳಿ',
+    hi: 'पूछें',
+  },
+  chatThinkingBtn: {
+    en: 'Thinking...',
+    kn: 'ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...',
+    hi: 'सोच रहा है...',
+  },
+  pageLabel: {
+    en: 'Page',
+    kn: 'ಪುಟ',
+    hi: 'पृष्ठ',
+  },
+  // Studio labels
+  studioRiskProfile: {
+    en: 'Risk Profile',
+    kn: 'ಅಪಾಯದ ಮಟ್ಟ',
+    hi: 'जोखिम स्तर',
+  },
+  studioAuditing: {
+    en: 'Auditing...',
+    kn: 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
+    hi: 'जाँच हो रही है...',
+  },
+  studioClausesExtracted: {
+    en: 'Clauses Extracted',
+    kn: 'ವಿಂಗಡಿಸಿದ ಷರತ್ತುಗಳು',
+    hi: 'निकाले गए खंड',
+  },
+  studioSearchPlaceholder: {
+    en: 'Search raw contract text...',
+    kn: 'ಒಪ್ಪಂದದ ಪಠ್ಯದಲ್ಲಿ ಹುಡುಕಿ...',
+    hi: 'मूल अनुबंध पाठ में खोजें...',
+  },
+  studioSuggestedQuestions: {
+    en: 'Suggested Questions for Citizen Review',
+    kn: 'ಪರಿಶೀಲನೆಗಾಗಿ ಸೂಚಿಸಲಾದ ಪ್ರಶ್ನೆಗಳು',
+    hi: 'नागरिक समीक्षा के लिए सुझाए गए प्रश्न',
+  },
+  studioObligationsTitle: {
+    en: 'Contractual Obligations & Deadlines',
+    kn: 'ಒಪ್ಪಂದದ ಬಾಧ್ಯತೆಗಳು ಮತ್ತು ಗಡುವುಗಳು',
+    hi: 'अनुबंध संबंधी दायित्व और समय-सीमाएँ',
+  },
+  studioConsequenceDefault: {
+    en: 'Consequence of Default:',
+    kn: 'ಉಲ್ಲಂಘನೆಯ ಪರಿಣಾಮ:',
+    hi: 'चूक का परिणाम:',
+  },
+  studioPartyRightsTitle: {
+    en: 'Explicit Party Rights',
+    kn: 'ಪಕ್ಷಗಳ ಸ್ಪಷ್ಟ ಹಕ್ಕುಗಳು',
+    hi: 'पक्षों के स्पष्ट अधिकार',
+  },
+  studioCondition: {
+    en: 'Condition:',
+    kn: 'ಷರತ್ತು:',
+    hi: 'शर्त:',
+  },
+  studioOpenRiskCenter: {
+    en: 'Open Full Risk Center',
+    kn: 'ಪೂರ್ಣ ಅಪಾಯ ಕೇಂದ್ರ ತೆರೆಯಿರಿ',
+    hi: 'पूर्ण जोखिम केंद्र खोलें',
+  },
+  studioLegalRationale: {
+    en: 'Legal Rationale:',
+    kn: 'ಕಾನೂನು ತರ್ಕ:',
+    hi: 'कानूनी आधार:',
+  },
+  studioQuestionsToAsk: {
+    en: 'Questions to ask a lawyer or landlord/employer:',
+    kn: 'ವಕೀಲರು ಅಥವಾ ಮನೆಮಾಲೀಕರು/ಉದ್ಯೋಗದಾತರನ್ನು ಕೇಳಬೇಕಾದ ಪ್ರಶ್ನೆಗಳು:',
+    hi: 'वकील या मकान मालिक/नियोक्ता से पूछने योग्य प्रश्न:',
+  },
+  studioOpenChecklist: {
+    en: 'Open Checklist View',
+    kn: 'ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ತೆರೆಯಿರಿ',
+    hi: 'चेकलिस्ट दृश्य खोलें',
+  },
+  studioRecommendedLanguage: {
+    en: 'Recommended Protective Language to Insert:',
+    kn: 'ಸೇರಿಸಲು ಶಿಫಾರಸು ಮಾಡಲಾದ ರಕ್ಷಣಾ ಷರತ್ತು:',
+    hi: 'शामिल करने के लिए अनुशंसित सुरक्षात्मक भाषा:',
+  },
+  studioUnclearHeader: {
+    en: 'Detected ambiguous or one-sided legal terminology in this agreement',
+    kn: 'ಈ ಒಪ್ಪಂದದಲ್ಲಿ ಪತ್ತೆಯಾದ ಅಸ್ಪಷ್ಟ ಅಥವಾ ಏಕಪಕ್ಷೀಯ ಕಾನೂನು ಪದಗಳು',
+    hi: 'इस अनुबंध में पाई गई अस्पष्ट या एकतरफा कानूनी शब्दावली',
+  },
+  studioUnclearNone: {
+    en: 'No severe ambiguous phrases detected.',
+    kn: 'ಯಾವುದೇ ಗಂಭೀರ ಅಸ್ಪಷ್ಟ ಪದಗಳು ಕಂಡುಬಂದಿಲ್ಲ.',
+    hi: 'कोई गंभीर अस्पष्ट वाक्यांश नहीं मिला।',
+  },
+  // Dashboard & Upload & Auth & Subpages
+  dashRegionalLangs: {
+    en: 'Regional Languages',
+    kn: 'ಪ್ರಾದೇಶಿಕ ಭಾಷೆಗಳು',
+    hi: 'क्षेत्रीय भाषाएँ',
+  },
+  dashActiveCount: {
+    en: '3 Active',
+    kn: '3 ಸಕ್ರಿಯ',
+    hi: '3 सक्रिय',
+  },
+  dashDataIsolation: {
+    en: 'Data Isolation',
+    kn: 'ಡೇಟಾ ಸುರಕ್ಷತೆ',
+    hi: 'डेटा अलगाव',
+  },
+  dashEncryptedStorage: {
+    en: 'Encrypted local storage',
+    kn: 'ಸುರಕ್ಷಿತ ಸ್ಥಳೀಯ ಸಂಗ್ರಹಣೆ',
+    hi: 'सुरक्षित स्थानीय संग्रहण',
+  },
+  dashActiveArchive: {
+    en: 'Active citizen archive',
+    kn: 'ಸಕ್ರಿಯ ನಾಗರಿಕ ದಾಖಲೆಗಳು',
+    hi: 'सक्रिय नागरिक संग्रह',
+  },
+  dashAuditBriefs: {
+    en: 'Audit briefs available',
+    kn: 'ಪರಿಶೀಲನಾ ವರದಿಗಳು ಲಭ್ಯ',
+    hi: 'ऑडिट रिपोर्ट उपलब्ध',
+  },
+  dashTestSamplesTitle: {
+    en: 'Test Synthetic Demonstration Documents',
+    kn: 'ಮಾದರಿ ಕಾನೂನು ದಾಖಲೆಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ',
+    hi: 'नमूना कानूनी दस्तावेज़ों का परीक्षण करें',
+  },
+  dashTestSamplesDesc: {
+    en: 'Instantly load real-world contracts containing tricky clauses, harsh penalties, or missing protections.',
+    kn: 'ಕಠಿಣ ಷರತ್ತುಗಳು, ದಂಡಗಳು ಅಥವಾ ಕಾಣೆಯಾದ ರಕ್ಷಣೆಗಳನ್ನು ಹೊಂದಿರುವ ನೈಜ ಮಾದರಿ ಒಪ್ಪಂದಗಳನ್ನು ತಕ್ಷಣ ಲೋಡ್ ಮಾಡಿ.',
+    hi: 'कठोर शर्तों, भारी जुर्माने या लापता सुरक्षाओं वाले वास्तविक नमूना अनुबंध तुरंत लोड करें।',
+  },
+  dashSampleRental: {
+    en: 'Rental Lease',
+    kn: 'ಬಾಡಿಗೆ ಒಪ್ಪಂದ',
+    hi: 'किराया अनुबंध',
+  },
+  dashSampleEmployment: {
+    en: 'Employment Bond',
+    kn: 'ಉದ್ಯೋಗ ಬಾಂಡ್',
+    hi: 'रोजगार बॉन्ड',
+  },
+  dashSampleNda: {
+    en: 'Mutual NDA',
+    kn: 'ಪರಸ್ಪರ NDA',
+    hi: 'पारस्परिक NDA',
+  },
+  dashNoDocs: {
+    en: 'No Documents Found',
+    kn: 'ಯಾವುದೇ ದಾಖಲೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ',
+    hi: 'कोई दस्तावेज़ नहीं मिला',
+  },
+  dashBtnStudio: {
+    en: 'Studio',
+    kn: 'ಸ್ಟುಡಿಯೋ',
+    hi: 'स्टूडियो',
+  },
+  uploadEyebrow: {
+    en: 'Document Workspace',
+    kn: 'ದಾಖಲೆ ಕಾರ್ಯಕ್ಷೇತ್ರ',
+    hi: 'दस्तावेज़ कार्यक्षेत्र',
+  },
+  uploadBrowseHint: {
+    en: 'or browse files from your computer (PDF, Word DOCX, TXT, PNG, JPG up to 25MB)',
+    kn: 'ಅಥವಾ ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್‌ನಿಂದ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ (PDF, DOCX, TXT, PNG, JPG — 25MB ವರೆಗೆ)',
+    hi: 'या अपने कंप्यूटर से फ़ाइल चुनें (PDF, DOCX, TXT, PNG, JPG — 25MB तक)',
+  },
+  uploadCatLabel: {
+    en: 'Document Category (Optional)',
+    kn: 'ದಾಖಲೆಯ ವರ್ಗ (ಐಚ್ಛಿಕ)',
+    hi: 'दस्तावेज़ श्रेणी (वैकल्पिक)',
+  },
+  uploadCatAuto: {
+    en: 'Auto-Detect via AI',
+    kn: 'AI ಮೂಲಕ ಸ್ವಯಂ-ಗುರುತಿಸಿ',
+    hi: 'AI द्वारा स्वतः पहचानें',
+  },
+  uploadProcessing: {
+    en: 'Processing Document...',
+    kn: 'ದಾಖಲೆಯನ್ನು ಸಂಸ್ಕರಿಸಲಾಗುತ್ತಿದೆ...',
+    hi: 'दस्तावेज़ संसाधित हो रहा है...',
+  },
+  // Risks, Missing Clauses, Reports
+  filterSeverity: {
+    en: 'Filter Severity:',
+    kn: 'ತೀವ್ರತೆ ಫಿಲ್ಟರ್:',
+    hi: 'गंभीरता फ़िल्टर:',
+  },
+  riskExcerptLabel: {
+    en: 'Original Document Clause Excerpt:',
+    kn: 'ಮೂಲ ದಾಖಲೆಯ ಷರತ್ತು ಭಾಗ:',
+    hi: 'मूल दस्तावेज़ खंड उद्धरण:',
+  },
+  riskImpactLabel: {
+    en: 'Citizen Impact & Plain-Language Explanation:',
+    kn: 'ನಾಗರಿಕರ ಮೇಲಿನ ಪರಿಣಾಮ ಮತ್ತು ಸರಳ ವಿವರಣೆ:',
+    hi: 'नागरिक प्रभाव और सरल भाषा में व्याख्या:',
+  },
+  riskReasonLabel: {
+    en: 'Reason for Identifying This Risk:',
+    kn: 'ಈ ಅಪಾಯವನ್ನು ಗುರುತಿಸಲು ಕಾರಣ:',
+    hi: 'इस जोखिम की पहचान का कारण:',
+  },
+  riskQuestionsLabel: {
+    en: 'Suggested Questions for Lawyer or Counterparty:',
+    kn: 'ವಕೀಲರು ಅಥವಾ ಎದುರು ಪಕ್ಷವನ್ನು ಕೇಳಬೇಕಾದ ಪ್ರಶ್ನೆಗಳು:',
+    hi: 'वकील या दूसरे पक्ष से पूछने योग्य प्रश्न:',
+  },
+  missingWhyLabel: {
+    en: 'Why You Need This Protection:',
+    kn: 'ಈ ರಕ್ಷಣೆ ನಿಮಗೆ ಏಕೆ ಬೇಕು:',
+    hi: 'आपको यह सुरक्षा क्यों चाहिए:',
+  },
+  missingInsertLabel: {
+    en: 'Recommended Standard Clause to Insert:',
+    kn: 'ಸೇರಿಸಲು ಶಿಫಾರಸು ಮಾಡಲಾದ ಪ್ರಮಾಣಿತ ಷರತ್ತು:',
+    hi: 'शामिल करने के लिए अनुशंसित मानक खंड:',
+  },
+  copyClauseBtn: {
+    en: 'Copy Clause',
+    kn: 'ಷರತ್ತು ನಕಲಿಸಿ',
+    hi: 'खंड कॉपी करें',
+  },
+  copiedLabel: {
+    en: 'Copied!',
+    kn: 'ನಕಲಿಸಲಾಗಿದೆ!',
+    hi: 'कॉपी हो गया!',
+  },
+  printViewBtn: {
+    en: 'Print View',
+    kn: 'ಮುದ್ರಣ ನೋಟ',
+    hi: 'प्रिंट दृश्य',
+  },
+  // Footer
+  footerDescription: {
+    en: 'An advanced AI legal companion crafted for ordinary citizens. Transforming dense legal jargon into transparent plain-language explanations, detecting hidden contractual risks, uncovering missing statutory safeguards, and bridging regional linguistic barriers in English, Kannada, and Hindi.',
+    kn: 'ಸಾಮಾನ್ಯ ನಾಗರಿಕರಿಗಾಗಿ ರೂಪಿಸಲಾದ ಸುಧಾರಿತ ಎಐ ಕಾನೂನು ಸಹಾಯಕ. ಸಂಕೀರ್ಣ ಕಾನೂನು ಭಾಷೆಯನ್ನು ಸರಳ ವಿವರಣೆಯಾಗಿ ಪರಿವರ್ತಿಸಿ, ಅಡಗಿರುವ ಅಪಾಯಗಳನ್ನು ಪತ್ತೆಹಚ್ಚಿ, ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಮತ್ತು ಹಿಂದಿಯಲ್ಲಿ ಸ್ಪಷ್ಟತೆ ಒದಗಿಸುತ್ತದೆ.',
+    hi: 'आम नागरिकों के लिए बनाया गया उन्नत एआई कानूनी साथी। जटिल कानूनी शब्दावली को सरल भाषा में बदलकर छिपे जोखिमों की पहचान करता है और अंग्रेजी, कन्नड़ व हिंदी में मार्गदर्शन प्रदान करता है।',
+  },
+  footerCapabilities: {
+    en: 'Capabilities',
+    kn: 'ಸಾಮರ್ಥ್ಯಗಳು',
+    hi: 'क्षमताएँ',
+  },
+  footerCapSimplifier: {
+    en: 'Document Simplifier',
+    kn: 'ದಾಖಲೆ ಸರಳೀಕರಣ',
+    hi: 'दस्तावेज़ सरलीकरण',
+  },
+  footerCapRisk: {
+    en: 'Risk Detection Studio',
+    kn: 'ಅಪಾಯ ಪತ್ತೆ ಸ್ಟುಡಿಯೋ',
+    hi: 'जोखिम पहचान स्टूडियो',
+  },
+  footerCapMissing: {
+    en: 'Missing-Clause Checker',
+    kn: 'ಕಾಣೆಯಾದ ಷರತ್ತು ಪರಿಶೀಲನೆ',
+    hi: 'लापता खंड जाँचकर्ता',
+  },
+  footerCapAssistant: {
+    en: 'Multilingual RAG Assistant',
+    kn: 'ಬಹುಭಾಷಾ ಎಐ ಸಹಾಯಕ',
+    hi: 'बहुभाषी एआई सहायक',
+  },
+  footerCapBriefs: {
+    en: 'Downloadable Legal Briefs',
+    kn: 'ಡೌನ್‌ಲೋಡ್ ಮಾಡಬಹುದಾದ ವರದಿಗಳು',
+    hi: 'डाउनलोड करने योग्य रिपोर्ट',
+  },
+  footerTrust: {
+    en: 'Citizen Trust',
+    kn: 'ನಾಗರಿಕ ವಿಶ್ವಾಸ',
+    hi: 'नागरिक विश्वास',
+  },
+  footerTrust1: {
+    en: 'Zero permanent document storage without user consent. Complete user data isolation.',
+    kn: 'ಬಳಕೆದಾರರ ಅನುಮತಿಯಿಲ್ಲದೆ ಶಾಶ್ವತ ಸಂಗ್ರಹಣೆ ಇಲ್ಲ. ಸಂಪೂರ್ಣ ವೈಯಕ್ತಿಕ ಡೇಟಾ ಸುರಕ್ಷತೆ.',
+    hi: 'उपयोगकर्ता की सहमति के बिना स्थायी संग्रहण नहीं। पूर्ण डेटा गोपनीयता।',
+  },
+  footerTrust2: {
+    en: 'Evidence-grounded citations. No hallucinated legal clauses or statutes.',
+    kn: 'ದಾಖಲೆ ಆಧಾರಿತ ಸಾಕ್ಷ್ಯ ಉಲ್ಲೇಖಗಳು. ಯಾವುದೇ ಕಲ್ಪಿತ ಕಾನೂನು ಷರತ್ತುಗಳಿಲ್ಲ.',
+    hi: 'प्रमाण-आधारित उद्धरण। कोई काल्पनिक कानूनी खंड नहीं।',
+  },
+  footerTrust3: {
+    en: 'Multilingual equality across English, Kannada (ಕನ್ನಡ), and Hindi (हिन्दी).',
+    kn: 'ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಮತ್ತು ಹಿಂದಿ ಭಾಷೆಗಳಲ್ಲಿ ಸಮಾನ ಕಾನೂನು ಸ್ಪಷ್ಟತೆ.',
+    hi: 'अंग्रेजी, कन्नड़ और हिंदी में समान कानूनी स्पष्टता।',
+  },
+  footerSafetyTitle: {
+    en: 'LEGAL SAFETY NOTICE & DISCLAIMER:',
+    kn: 'ಕಾನೂನು ಸುರಕ್ಷತಾ ಸೂಚನೆ ಮತ್ತು ಹಕ್ಕುತ್ಯಾಗ:',
+    hi: 'कानूनी सुरक्षा सूचना एवं अस्वीकरण:',
+  },
+  footerSafetyBody: {
+    en: 'LEXORA does not provide formal legal advice, establish attorney-client privilege, or make determinations on the statutory validity or invalidity of any agreement. Findings represent potential contractual risks requiring professional review. Citizens are strongly encouraged to consult an authorized legal advocate or bar-certified attorney before signing or executing legally binding instruments.',
+    kn: 'ಲೆಕ್ಸೋರಾ ಅಧಿಕೃತ ಕಾನೂನು ಸಲಹೆಯನ್ನು ನೀಡುವುದಿಲ್ಲ ಅಥವಾ ವಕೀಲ-ಕಕ್ಷಿದಾರ ಸಂಬಂಧವನ್ನು ಸ್ಥಾಪಿಸುವುದಿಲ್ಲ. ಇಲ್ಲಿನ ಅಂಶಗಳು ವೃತ್ತಿಪರ ಪರಿಶೀಲನೆಗೆ ಒಳಪಡುವ ಸಂಭಾವ್ಯ ಒಪ್ಪಂದದ ಅಪಾಯಗಳನ್ನು ಸೂಚಿಸುತ್ತವೆ. ಯಾವುದೇ ಕಾನೂನು ಒಪ್ಪಂದಕ್ಕೆ ಸಹಿ ಮಾಡುವ ಮೊದಲು ದಯವಿಟ್ಟು ಅಧಿಕೃತ ವಕೀಲರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+    hi: 'लेक्सोरा औपचारिक कानूनी सलाह प्रदान नहीं करता है और न ही वकील-मुवक्किल संबंध बनाता है। ये निष्कर्ष संभावित अनुबंध जोखिमों को दर्शाते हैं जिनके लिए पेशेवर समीक्षा आवश्यक है। किसी भी कानूनी दस्तावेज़ पर हस्ताक्षर करने से पहले अधिकृत अधिवक्ता से परामर्श अवश्य लें।',
+  },
+  footerCopyright: {
+    en: 'Built for Citizen Legal Empowerment.',
+    kn: 'ನಾಗರಿಕ ಕಾನೂನು ಸಬಲೀಕರಣಕ್ಕಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ.',
+    hi: 'नागरिक कानूनी सशक्तिकरण के लिए निर्मित।',
+  },
+  footerTaglineBottom: {
+    en: 'Empowering Citizens Through Document Intelligence',
+    kn: 'ದಾಖಲೆ ಬುದ್ಧಿಮತ್ತೆಯ ಮೂಲಕ ನಾಗರಿಕರ ಸಬಲೀಕರಣ',
+    hi: 'दस्तावेज़ बुद्धिमत्ता के माध्यम से नागरिकों का सशक्तिकरण',
   },
 };
 

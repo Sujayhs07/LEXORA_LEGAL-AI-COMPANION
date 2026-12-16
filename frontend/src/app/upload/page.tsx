@@ -135,7 +135,7 @@ function UploadContent() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header */}
       <div className="text-center space-y-2">
-        <span className="text-xs uppercase tracking-widest text-[#B77B50] font-semibold">Document Workspace</span>
+        <span className="text-xs uppercase tracking-widest text-[#B77B50] font-semibold">{t('uploadEyebrow')}</span>
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#173D32]">
           {t('uploadTitle')}
         </h1>
@@ -192,7 +192,7 @@ function UploadContent() {
                   {t('uploadDropPrompt')}
                 </h4>
                 <p className="text-xs text-[#77766E] mt-1">
-                  or browse files from your computer (PDF, Word DOCX, TXT, PNG, JPG up to 25MB)
+                  {t('uploadBrowseHint')}
                 </p>
               </div>
             </div>
@@ -203,14 +203,14 @@ function UploadContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <div>
             <label className="block text-xs font-semibold text-[#173D32] uppercase tracking-wider mb-1">
-              Document Category (Optional)
+              {t('uploadCatLabel')}
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full px-3 py-2 bg-[#FFFFFF] border border-[#D8D0C3] rounded text-xs text-[#252B29] focus:outline-none focus:border-[#173D32]"
             >
-              <option value="">Auto-Detect via AI</option>
+              <option value="">{t('uploadCatAuto')}</option>
               <option value="Rental / Lease Agreement">Rental / Lease Agreement</option>
               <option value="Employment Contract">Employment Contract & Service Bond</option>
               <option value="Non-Disclosure Agreement (NDA)">Non-Disclosure Agreement (NDA)</option>
@@ -229,7 +229,7 @@ function UploadContent() {
                   : 'bg-[#173D32] hover:bg-[#315D49] text-[#FFFFFF]'
               }`}
             >
-              <span>{uploading ? 'Processing Document...' : t('uploadProceed')}</span>
+              <span>{uploading ? t('uploadProcessing') : t('uploadProceed')}</span>
               <ArrowRight className="w-4 h-4 text-[#B77B50]" />
             </button>
           </div>

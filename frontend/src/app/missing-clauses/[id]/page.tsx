@@ -187,7 +187,7 @@ function MissingClausesContent() {
               {/* Multilingual Explanation */}
               <div className="space-y-1">
                 <span className="text-xs font-bold text-[#173D32] uppercase tracking-wider">
-                  Why You Need This Protection:
+                  {t('missingWhyLabel')}
                 </span>
                 <p className="text-sm text-[#252B29] leading-relaxed">
                   {language === 'kn'
@@ -203,7 +203,7 @@ function MissingClausesContent() {
                 <div className="bg-[#FFFFFF] p-4 rounded border border-[#D8D0C3] space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-[#173D32] uppercase tracking-wider">
-                      Recommended Standard Clause to Insert:
+                      {t('missingInsertLabel')}
                     </span>
                     <button
                       onClick={() => copyLanguage(mc.recommended_standard_language!, mc.id)}
@@ -212,12 +212,12 @@ function MissingClausesContent() {
                       {copiedId === mc.id ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-[#1E5E45]" />
-                          <span className="text-[#1E5E45]">Copied!</span>
+                          <span className="text-[#1E5E45]">{t('copiedLabel')}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy Clause</span>
+                          <span>{t('copyClauseBtn')}</span>
                         </>
                       )}
                     </button>
