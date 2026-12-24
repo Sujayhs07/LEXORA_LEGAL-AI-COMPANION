@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.init_db import init_db
-from app.api import auth, documents, analysis, chat, reports
+from app.api import auth, documents, analysis, chat, reports, voice
 
 # Ensure database schema & seed data exist before handling requests
 init_db()
@@ -49,6 +49,7 @@ app.include_router(documents.router, prefix=settings.API_V1_STR)
 app.include_router(analysis.router, prefix=settings.API_V1_STR)
 app.include_router(chat.router, prefix=settings.API_V1_STR)
 app.include_router(reports.router, prefix=settings.API_V1_STR)
+app.include_router(voice.router, prefix=settings.API_V1_STR)
 
 @app.get("/health")
 def health_check():

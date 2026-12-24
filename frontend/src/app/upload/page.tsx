@@ -68,7 +68,7 @@ function UploadContent() {
 
   const handleFileSelected = (file: File) => {
     setError(null);
-    const validExtensions = ['.pdf', '.docx', '.doc', '.txt', '.png', '.jpg', '.jpeg'];
+    const validExtensions = ['.pdf', '.docx', '.txt', '.png', '.jpg', '.jpeg'];
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     
     if (!validExtensions.includes(ext)) {

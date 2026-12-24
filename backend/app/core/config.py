@@ -60,6 +60,15 @@ class Settings(BaseSettings):
     # AI & LLM
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     DEFAULT_LLM_MODEL: str = os.getenv("DEFAULT_LLM_MODEL", "gemini-2.5-flash")
+
+    # Voice AI Providers (Optional: Deepgram STT + Murf AI TTS)
+    DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
+    DEEPGRAM_MODEL: str = os.getenv("DEEPGRAM_MODEL", "nova-3")
+    MURF_API_KEY: str = os.getenv("MURF_API_KEY", "")
+    MURF_MODEL: str = os.getenv("MURF_MODEL", "")
+    MURF_VOICE_EN: str = os.getenv("MURF_VOICE_EN", "")
+    MURF_VOICE_HI: str = os.getenv("MURF_VOICE_HI", "")
+    MURF_VOICE_KN: str = os.getenv("MURF_VOICE_KN", "")
     
     # Supported Languages
     SUPPORTED_LANGUAGES: list[str] = ["en", "kn", "hi"]

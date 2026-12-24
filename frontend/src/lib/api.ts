@@ -237,5 +237,60 @@ export const api = {
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  // Voice AI (Deepgram STT & Murf AI TTS)
+  async getVoiceStatus(): Promise<{
+    deepgram_enabled: boolean;
+    murf_enabled: boolean;
+    stt_provider: 'deepgram' | 'browser';
+    tts_provider: 'murf' | 'browser';
+  }> {
+    const res = await fetch(`${API_BASE}/voice/status`);
+    if (!res.ok) {
+      return {
+        deepgram_enabled: false,
+        murf_enabled: false,
+        stt_provider: 'browser',
+        tts_provider: 'browser',
+      };
+    }
+    return res.json();
+  },
+
+  async transcribeAudio(
+    audioBlob: Blob,
+    language: string = 'en'
+  ): Promise<{ transcript: string; confidence: number; provider: string }> {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'recording.webm');
+    formData.append('language', language);
+
+    const res = await fetch(`${API_BASE}/voice/stt`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+      body: formData,
+    });
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail.detail || 'Speech transcription failed');
+    }
+    return res.json();
+  },
+
+  async synthesizeSpeech(text: string, language: string = 'en', rate: number = 1.0): Promise<Blob> {
+    const res = await fetch(`${API_BASE}/voice/tts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeader(),
+      },
+      body: JSON.stringify({ text, language, rate }),
+    });
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail.detail || 'Speech synthesis failed');
+    }
+    return res.blob();
   }
 };

@@ -710,6 +710,132 @@ const UI_TRANSLATIONS: Record<string, Record<Language, string>> = {
     kn: 'ದಾಖಲೆ ಬುದ್ಧಿಮತ್ತೆಯ ಮೂಲಕ ನಾಗರಿಕರ ಸಬಲೀಕರಣ',
     hi: 'दस्तावेज़ बुद्धिमत्ता के माध्यम से नागरिकों का सशक्तिकरण',
   },
+  // Voice Agent & Studio Speech Controls
+  voiceAgentName: {
+    en: 'LEXORA Voice Agent',
+    kn: 'ಲೆಕ್ಸೋರಾ ಧ್ವನಿ ಸಹಾಯಕ',
+    hi: 'लेक्सोरा वॉइस एजेंट',
+  },
+  voiceAgentBadge: {
+    en: 'Hands-Free Citizen Guide',
+    kn: 'ಧ್ವನಿ ಆಧಾರಿತ ನಾಗರಿಕ ಮಾರ್ಗದರ್ಶಿ',
+    hi: 'हैंड्स-फ्री नागरिक मार्गदर्शक',
+  },
+  voiceFloatingBtn: {
+    en: 'Voice Agent',
+    kn: 'ಧ್ವನಿ ಸಹಾಯಕ',
+    hi: 'वॉइस एजेंट',
+  },
+  voiceListening: {
+    en: 'Listening...',
+    kn: 'ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ...',
+    hi: 'सुन रहा हूँ...',
+  },
+  voiceSpeaking: {
+    en: 'Speaking...',
+    kn: 'ಮಾತನಾಡುತ್ತಿದೆ...',
+    hi: 'बोल रहा हूँ...',
+  },
+  voiceThinking: {
+    en: 'Analyzing...',
+    kn: 'ಪರಿಶೀಲಿಸುತ್ತಿದೆ...',
+    hi: 'विश्लेषण कर रहा हूँ...',
+  },
+  voiceReady: {
+    en: 'Tap Mic & Ask Anything',
+    kn: 'ಮೈಕ್ ಒತ್ತಿ ಪ್ರಶ್ನೆ ಕೇಳಿ',
+    hi: 'माइक दबाएँ और पूछें',
+  },
+  voiceModeContract: {
+    en: 'Contract Voice Mode',
+    kn: 'ಒಪ್ಪಂದ ಧ್ವನಿ ಮೋಡ್',
+    hi: 'अनुबंध वॉइस मोड',
+  },
+  voiceModeGuide: {
+    en: 'Citizen Portal Guide',
+    kn: 'ನಾಗರಿಕ ಪೋರ್ಟಲ್ ಮಾರ್ಗದರ್ಶಿ',
+    hi: 'नागरिक पोर्टल गाइड',
+  },
+  voiceHandsFreeOn: {
+    en: 'Auto-Listen: ON',
+    kn: 'ಸ್ವಯಂ-ಆಲಿಸುವಿಕೆ: ಆನ್',
+    hi: 'ऑटो-सुनना: चालू',
+  },
+  voiceHandsFreeOff: {
+    en: 'Auto-Listen: OFF',
+    kn: 'ಸ್ವಯಂ-ಆಲಿಸುವಿಕೆ: ಆಫ್',
+    hi: 'ऑटो-सुनना: बंद',
+  },
+  voiceSpeakRepliesOn: {
+    en: 'Voice Reply: ON',
+    kn: 'ಧ್ವನಿ ಉತ್ತರ: ಆನ್',
+    hi: 'वॉइस उत्तर: चालू',
+  },
+  voiceSpeakRepliesOff: {
+    en: 'Voice Reply: OFF',
+    kn: 'ಧ್ವನಿ ಉತ್ತರ: ಆಫ್',
+    hi: 'वॉइस उत्तर: बंद',
+  },
+  voiceListenBtn: {
+    en: 'Listen',
+    kn: 'ಕೇಳಿ',
+    hi: 'सुनें',
+  },
+  voiceStopBtn: {
+    en: 'Stop Voice',
+    kn: 'ಧ್ವನಿ ನಿಲ್ಲಿಸಿ',
+    hi: 'आवाज़ रोकें',
+  },
+  voiceSpeakQuestionBtn: {
+    en: 'Speak',
+    kn: 'ಮಾತನಾಡಿ',
+    hi: 'बोलें',
+  },
+  voiceReadSummary: {
+    en: 'Read Summary',
+    kn: 'ಸಾರಾಂಶ ಓದಿ',
+    hi: 'सारांश सुनें',
+  },
+  voiceReadRisks: {
+    en: 'Read Top Risks',
+    kn: 'ಪ್ರಮುಖ ಅಪಾಯಗಳು',
+    hi: 'मुख्य जोखिम सुनें',
+  },
+  voiceReadMissing: {
+    en: 'Missing Clauses',
+    kn: 'ಕಾಣೆಯಾದ ಷರತ್ತುಗಳು',
+    hi: 'लापता खंड सुनें',
+  },
+  voiceGuideCap: {
+    en: 'What can LEXORA do?',
+    kn: 'ಲೆಕ್ಸೋರಾ ಏನು ಮಾಡುತ್ತದೆ?',
+    hi: 'लेक्सोरा क्या कर सकता है?',
+  },
+  voiceOpenSample: {
+    en: 'Try Rental Sample',
+    kn: 'ಮಾದರಿ ಬಾಡಿಗೆ ಒಪ್ಪಂದ',
+    hi: 'किराया नमूना खोलें',
+  },
+  voiceOpenDashboard: {
+    en: 'My Documents',
+    kn: 'ನನ್ನ ದಾಖಲೆಗಳು',
+    hi: 'मेरे दस्तावेज़',
+  },
+  voiceUploadGuide: {
+    en: 'Upload Contract',
+    kn: 'ದಾಖಲೆ ಅಪ್‌ಲೋಡ್',
+    hi: 'दस्तावेज़ अपलोड करें',
+  },
+  voiceInputPlaceholder: {
+    en: 'Speak above or type a question/command...',
+    kn: 'ಮೇಲೆ ಮಾತನಾಡಿ ಅಥವಾ ಪ್ರಶ್ನೆ ಟೈಪ್ ಮಾಡಿ...',
+    hi: 'ऊपर बोलें या प्रश्न/कमांड टाइप करें...',
+  },
+  voiceCommandHint: {
+    en: 'Try saying: "Read summary", "Top risks", "Missing clauses", or "Open dashboard"',
+    kn: 'ಹೀಗೆ ಕೇಳಿ: "ಸಾರಾಂಶ ಓದಿ", "ಪ್ರಮುಖ ಅಪಾಯಗಳು", ಅಥವಾ "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ"',
+    hi: 'बोलकर देखें: "सारांश सुनाओ", "मुख्य जोखिम", "लापता खंड", या "डैशबोर्ड खोलो"',
+  },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

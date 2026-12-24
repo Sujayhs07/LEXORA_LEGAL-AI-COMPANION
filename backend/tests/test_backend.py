@@ -215,3 +215,23 @@ def test_db_session_tracking_and_logout():
     # Revoked token must now be rejected with 401
     after_logout = client.get("/api/v1/auth/me", headers=headers)
     assert after_logout.status_code == 401
+
+
+def test_voice_status_and_text_cleanup():
+    from app.services.voice_service import VoiceService
+
+    status_resp = client.get("/api/v1/voice/status")
+    assert status_resp.status_code == 200
+    body = status_resp.json()
+    assert "deepgram_enabled" in body
+    assert "murf_enabled" in body
+    assert body["stt_provider"] in ("deepgram", "browser")
+    assert body["tts_provider"] in ("murf", "browser")
+
+    cleaned_kn = VoiceService.clean_text_for_tts("**ಸಾರಾಂಶ**: INR 50,000/- ಠೇವಣಿ", "kn")
+    assert "**" not in cleaned_kn
+    assert "50,000 ರೂಪಾಯಿ" in cleaned_kn
+
+    # Unauthenticated TTS request must be rejected with 401
+    unauth_tts = client.post("/api/v1/voice/tts", json={"text": "Hello", "language": "en"})
+    assert unauth_tts.status_code == 401

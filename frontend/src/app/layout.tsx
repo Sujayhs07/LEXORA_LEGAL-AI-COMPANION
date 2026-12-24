@@ -13,6 +13,7 @@ import { AuthProvider } from '@/lib/auth-context';
 import { LanguageProvider } from '@/lib/language-context';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import VoiceAgentWidget from '@/components/voice/VoiceAgentWidget';
 
 export const metadata: Metadata = {
   title: 'LEXORA — AI Legal Companion for Citizens',
@@ -34,6 +35,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <VoiceAgentWidget />
           </LanguageProvider>
         </AuthProvider>
       </body>

@@ -20,11 +20,18 @@ import { useLanguage } from '@/lib/language-context';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
 import { DocumentItem, AnalysisResult, ChatMessage, Language } from '@/lib/types';
+import {
+  speakText,
+  startListening,
+  stopSpeaking,
+  ListeningHandle,
+} from '@/lib/voice-engine';
 import { 
   Scale, FileText, AlertTriangle, ShieldCheck, 
   HelpCircle, Globe, Download, Send, RefreshCw, 
   ArrowRight, Search, CheckCircle2, ChevronRight, 
-  AlertCircle, BookOpen, Layers, MessageSquare, ExternalLink
+  AlertCircle, BookOpen, Layers, MessageSquare, ExternalLink,
+  Mic, MicOff, Volume2, VolumeX
 } from 'lucide-react';
 
 const FREQUENT_QUESTIONS_BY_CATEGORY: Record<string, Record<Language, string[]>> = {
@@ -160,11 +167,39 @@ function AnalysisStudioContent() {
   const [activeHighlightId, setActiveHighlightId] = useState<number | null>(null);
   const [docSearch, setDocSearch] = useState('');
   
-  // Chat state
+  // Chat & Voice state
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [inputQuery, setInputQuery] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
+  const [autoSpeakReplies, setAutoSpeakReplies] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | number | null>(null);
+  const [listeningChat, setListeningChat] = useState(false);
+  const [interimSpeech, setInterimSpeech] = useState('');
+  const [voiceError, setVoiceError] = useState('');
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const chatMicRef = useRef<ListeningHandle | null>(null);
+
+  useEffect(() => {
+    return () => {
+      chatMicRef.current?.abort();
+      stopSpeaking();
+    };
+  }, []);
+
+  /** Reads any Studio section or assistant message aloud and tracks playback state. */
+  const toggleSpeak = (id: string | number, text: string, lang: Language = language) => {
+    if (speakingId === id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+    speakText(text, {
+      language: lang,
+      onStart: () => setSpeakingId(id),
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
 
   /** Scrolls only the AI Guidance message container without moving the outer page viewport. */
   const scrollChatToBottom = () => {
@@ -274,11 +309,12 @@ function AnalysisStudioContent() {
   };
 
   /** Submits a user or quick-sample question to the grounded RAG endpoint and appends the reply. */
-  const sendChatQuery = async (rawQuery: string) => {
+  const sendChatQuery = async (rawQuery: string, forceSpeakReply = false) => {
     const query = rawQuery.trim();
     if (!query || sendingChat) return;
 
     setInputQuery('');
+    setVoiceError('');
     setSendingChat(true);
 
     // Optimistic user message
@@ -298,12 +334,58 @@ function AnalysisStudioContent() {
       const res = await api.sendChatMessage(documentId, query, language);
       setChatMessages(prev => [...prev, res]);
       scrollChatToBottom();
+      if (forceSpeakReply || autoSpeakReplies) {
+        toggleSpeak(res.id, res.content, res.language || language);
+      }
     } catch (e) {
       setChatMessages(prev => prev.filter(m => m.id !== tempId));
       setInputQuery(query);
       alert('Failed to get answer from AI Assistant');
     } finally {
       setSendingChat(false);
+    }
+  };
+
+  /** Captures a spoken question in the active language and submits it automatically. */
+  const handleToggleChatMic = () => {
+    if (listeningChat) {
+      chatMicRef.current?.stop();
+      setListeningChat(false);
+      setInterimSpeech('');
+      return;
+    }
+
+    stopSpeaking();
+    setSpeakingId(null);
+    setVoiceError('');
+    setListeningChat(true);
+    setInterimSpeech('');
+
+    const handle = startListening({
+      language,
+      onInterim: (text) => setInterimSpeech(text),
+      onFinal: (finalTranscript) => {
+        setInterimSpeech('');
+        setListeningChat(false);
+        chatMicRef.current = null;
+        sendChatQuery(finalTranscript, true);
+      },
+      onError: (_code, friendly) => {
+        setInterimSpeech('');
+        setListeningChat(false);
+        chatMicRef.current = null;
+        setVoiceError(friendly);
+      },
+      onEnd: () => {
+        setListeningChat(false);
+        chatMicRef.current = null;
+      },
+    });
+
+    if (handle) {
+      chatMicRef.current = handle;
+    } else {
+      setListeningChat(false);
     }
   };
 
@@ -551,13 +633,39 @@ function AnalysisStudioContent() {
             {activeTab === 'summary' && (
               <div className="space-y-6">
                 <div className="bg-[#FFFFFF] border border-[#D8D0C3] p-5 rounded-lg space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs uppercase font-semibold text-[#B77B50] tracking-wider">
                       {t('plainLanguageTitle')}
                     </span>
-                    <span className="text-[11px] text-[#77766E]">
-                      Language: {language === 'kn' ? 'ಕನ್ನಡ (Kannada)' : language === 'hi' ? 'हिन्दी (Hindi)' : 'English'}
-                    </span>
+                    <div className="flex items-center space-x-2">
+                      {analysis && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleSpeak(
+                              'overview',
+                              language === 'kn'
+                                ? analysis.summary_kn || analysis.summary_en
+                                : language === 'hi'
+                                ? analysis.summary_hi || analysis.summary_en
+                                : analysis.summary_en,
+                              language
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded border text-[11px] font-semibold flex items-center space-x-1 transition-colors ${
+                            speakingId === 'overview'
+                              ? 'bg-[#992E2E] text-white border-[#992E2E]'
+                              : 'bg-[#FAF6F0] hover:bg-[#EAE1D1] text-[#173D32] border-[#D8D0C3]'
+                          }`}
+                        >
+                          {speakingId === 'overview' ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#B77B50]" />}
+                          <span>{speakingId === 'overview' ? t('voiceStopBtn') : t('voiceListenBtn')}</span>
+                        </button>
+                      )}
+                      <span className="text-[11px] text-[#77766E]">
+                        Language: {language === 'kn' ? 'ಕನ್ನಡ (Kannada)' : language === 'hi' ? 'हिन्दी (Hindi)' : 'English'}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-sm text-[#252B29] leading-relaxed font-serif">
                     {language === 'kn'
@@ -820,6 +928,46 @@ function AnalysisStudioContent() {
             {/* 6. INTERACTIVE MULTILINGUAL GROUNDED CHAT */}
             {activeTab === 'chat' && (
               <div className="flex flex-col flex-1 min-h-0 space-y-3">
+                {/* Voice Controls Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#D8D0C3]/70">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => setAutoSpeakReplies((v) => !v)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border flex items-center space-x-1 transition-colors ${
+                        autoSpeakReplies
+                          ? 'bg-[#173D32] text-white border-[#173D32]'
+                          : 'bg-[#FFFFFF] text-[#77766E] border-[#D8D0C3] hover:text-[#173D32]'
+                      }`}
+                    >
+                      <Volume2 className="w-3 h-3" />
+                      <span>{autoSpeakReplies ? t('voiceSpeakRepliesOn') : t('voiceSpeakRepliesOff')}</span>
+                    </button>
+                    {speakingId !== null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopSpeaking();
+                          setSpeakingId(null);
+                        }}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF1F1] text-[#992E2E] border border-[#E8B2B2] flex items-center space-x-1"
+                      >
+                        <VolumeX className="w-3 h-3" />
+                        <span>{t('voiceStopBtn')}</span>
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-[#77766E]">
+                    {listeningChat && interimSpeech ? `🎙️ "${interimSpeech}"` : t('voiceReady')}
+                  </span>
+                </div>
+
+                {voiceError && (
+                  <div className="px-3 py-1.5 rounded bg-[#FEF7EE] border border-[#E8CBA1] text-[11px] text-[#9E641B]">
+                    {voiceError}
+                  </div>
+                )}
+
                 <div ref={chatContainerRef} className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
                   {chatMessages.length === 0 ? (
                     <div className="p-4 sm:p-6 space-y-5">
@@ -863,11 +1011,33 @@ function AnalysisStudioContent() {
                             : 'bg-[#FFFFFF] border border-[#D8D0C3] text-[#252B29] mr-4 shadow-sm'
                         }`}
                       >
-                        <div className="flex justify-between items-center text-[10px] opacity-75">
+                        <div className="flex justify-between items-center text-[10px] opacity-85">
                           <span className="font-semibold uppercase tracking-wider">
                             {msg.role === 'user' ? t('chatUserLabel') : t('chatAssistantLabel')}
                           </span>
-                          <span>{msg.language.toUpperCase()}</span>
+                          <div className="flex items-center space-x-2">
+                            {msg.role === 'assistant' && (
+                              <button
+                                type="button"
+                                onClick={() => toggleSpeak(msg.id || i, msg.content, msg.language || language)}
+                                className="inline-flex items-center space-x-1 text-[#173D32] hover:text-[#B77B50] font-semibold"
+                                title={speakingId === (msg.id || i) ? t('voiceStopBtn') : t('voiceListenBtn')}
+                              >
+                                {speakingId === (msg.id || i) ? (
+                                  <>
+                                    <VolumeX className="w-3 h-3 text-[#992E2E]" />
+                                    <span className="text-[#992E2E]">{t('voiceStopBtn')}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2 className="w-3 h-3" />
+                                    <span>{t('voiceListenBtn')}</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                            <span>{msg.language.toUpperCase()}</span>
+                          </div>
                         </div>
                         <p className="whitespace-pre-line leading-relaxed font-sans">{msg.content}</p>
 
@@ -922,9 +1092,25 @@ function AnalysisStudioContent() {
 
                 {/* Input Bar */}
                 <form onSubmit={handleSendChat} className="flex gap-2 pt-2 border-t border-[#D8D0C3]">
+                  <button
+                    type="button"
+                    disabled={sendingChat}
+                    onClick={handleToggleChatMic}
+                    className={`px-3 py-2 rounded text-xs font-semibold flex items-center space-x-1 transition-colors border shrink-0 ${
+                      listeningChat
+                        ? 'bg-[#992E2E] text-white border-[#992E2E] animate-pulse'
+                        : 'bg-[#FFFFFF] hover:bg-[#EAE1D1] text-[#173D32] border-[#D8D0C3]'
+                    } disabled:opacity-50`}
+                    title={listeningChat ? t('voiceStopBtn') : t('voiceSpeakQuestionBtn')}
+                  >
+                    {listeningChat ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#B77B50]" />}
+                    <span className="hidden sm:inline">
+                      {listeningChat ? t('voiceListening') : t('voiceSpeakQuestionBtn')}
+                    </span>
+                  </button>
                   <input
                     type="text"
-                    value={inputQuery}
+                    value={listeningChat && interimSpeech ? interimSpeech : inputQuery}
                     onChange={(e) => setInputQuery(e.target.value)}
                     placeholder={
                       language === 'kn'
