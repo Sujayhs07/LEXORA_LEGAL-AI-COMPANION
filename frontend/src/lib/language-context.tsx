@@ -737,9 +737,14 @@ const UI_TRANSLATIONS: Record<string, Record<Language, string>> = {
     hi: 'बोल रहा हूँ...',
   },
   voiceThinking: {
-    en: 'Analyzing...',
-    kn: 'ಪರಿಶೀಲಿಸುತ್ತಿದೆ...',
-    hi: 'विश्लेषण कर रहा हूँ...',
+    en: 'Thinking...',
+    kn: 'ಆಲೋಚಿಸುತ್ತಿದೆ...',
+    hi: 'सोच रहा हूँ...',
+  },
+  voicePreparingAnswer: {
+    en: 'Finding the simplest answer for you...',
+    kn: 'ನಿಮಗಾಗಿ ಸರಳ ಉತ್ತರವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದೆ...',
+    hi: 'आपके लिए सबसे आसान जवाब तैयार कर रहा हूँ...',
   },
   voiceReady: {
     en: 'Tap Mic & Ask Anything',

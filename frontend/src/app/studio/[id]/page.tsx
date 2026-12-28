@@ -1169,6 +1169,18 @@ function AnalysisStudioContent() {
                       </div>
                     ))
                   )}
+
+                  {/* Animated Thinking Bubble while Studio AI writes simple answer */}
+                  {sendingChat && (
+                    <div className="p-3.5 rounded-lg text-xs bg-[#FFFFFF] border border-[#B77B50]/60 text-[#252B29] mr-4 shadow-sm flex items-center space-x-3">
+                      <span className="inline-flex items-center space-x-1 shrink-0">
+                        <span className="w-2 h-2 rounded-full bg-[#173D32] animate-bounce" />
+                        <span className="w-2 h-2 rounded-full bg-[#B77B50] animate-bounce [animation-delay:150ms]" />
+                        <span className="w-2 h-2 rounded-full bg-[#173D32] animate-bounce [animation-delay:300ms]" />
+                      </span>
+                      <span className="text-[#77766E] font-medium">{t('voicePreparingAnswer')}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Compact Quick Sample Prompts once conversation has started */}

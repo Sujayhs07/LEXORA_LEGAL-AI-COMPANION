@@ -200,6 +200,7 @@ export default function VoiceAgentWidget() {
       return;
     }
 
+    setStatus('thinking');
     speakText(text, {
       language: targetLang,
       rate: speechRateRef.current,
@@ -1103,6 +1104,26 @@ export default function VoiceAgentWidget() {
                 )}
               </div>
             ))}
+
+            {/* Animated Thinking Bubble while Gemini / Murf prepares reply */}
+            {status === 'thinking' && (
+              <div className="p-3 rounded-lg bg-[#FFFFFF] border border-[#B77B50]/60 text-[#252B29] mr-4 shadow-sm flex items-center space-x-3">
+                <VoiceRobotAvatar state="thinking" size="sm" />
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center space-x-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#173D32]">
+                      {t('voiceThinking')}
+                    </span>
+                    <span className="inline-flex items-center space-x-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B77B50] animate-bounce" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#173D32] animate-bounce [animation-delay:140ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B77B50] animate-bounce [animation-delay:280ms]" />
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#77766E] truncate">{t('voicePreparingAnswer')}</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Fallback Text Input + Quick Send */}

@@ -54,6 +54,23 @@ export default function VoiceRobotAvatar({ state, size = 'md' }: VoiceRobotAvata
         className="w-full h-full drop-shadow-sm"
         aria-hidden="true"
       >
+        {/* Floating Thinking Sparks when thinking */}
+        {state === 'thinking' && (
+          <g>
+            <circle cx="46" cy="11" r="1.8" fill="#B77B50">
+              <animate attributeName="opacity" values="0.2;1;0.2" dur="1.1s" begin="0s" repeatCount="indefinite" />
+              <animate attributeName="cy" values="12;9;12" dur="1.1s" begin="0s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="52" cy="7.5" r="2.4" fill="#B77B50">
+              <animate attributeName="opacity" values="0.2;1;0.2" dur="1.1s" begin="0.25s" repeatCount="indefinite" />
+              <animate attributeName="cy" values="8.5;5.5;8.5" dur="1.1s" begin="0.25s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="57" cy="4" r="1.6" fill="#173D32">
+              <animate attributeName="opacity" values="0.2;1;0.2" dur="1.1s" begin="0.5s" repeatCount="indefinite" />
+            </circle>
+          </g>
+        )}
+
         {/* Top Antenna Mast & Brass Beacon */}
         <line x1="32" y1="6" x2="32" y2="15" stroke="#B77B50" strokeWidth="2.8" strokeLinecap="round" />
         <circle
