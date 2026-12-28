@@ -13,26 +13,30 @@ flowchart TD
     subgraph Client ["Frontend (Next.js & React 18)"]
         UI["Editorial Legal UI (Color: #F3EBDD, #173D32, #B77B50)"]
         Landing["Landing Page"]
-        Dashboard["Citizen Dashboard"]
+        Dashboard["Citizen Dashboard & Sessions Audit"]
         Studio["Split-Screen Analysis Studio"]
         RiskCenter["Risk Detection Center"]
         MissingChecklist["Missing-Clause Diagnostic"]
+        PdfPreview["Structural PDF Missing-Clause Preview"]
+        VoiceRobot["Interactive Voice Robot Companion"]
         Reports["Executive PDF Export"]
         LangContext["Language Switcher (EN, KN, HI)"]
     end
 
     subgraph Server ["Backend (FastAPI & Python 3.12)"]
         Router["FastAPI REST Routers (/api/v1)"]
-        AuthService["JWT Auth + DB Session Tracking"]
+        AuthService["JWT + Google Auth + Session Lifecycle"]
         DocExtractor["PyMuPDF / python-docx / OCR Ingestion"]
         Classifier["Document Classifier"]
         AIEngine["AI Legal Intelligence Pipeline"]
-        RAG["Grounded RAG Engine & Citations"]
+        RAG["Intent-Aware Grounded RAG & Citations"]
+        PreviewSvc["Structural PDF Insertion Mapper"]
+        VoiceSvc["Deepgram Nova-3 STT & Murf Falcon TTS"]
         PDFGenerator["ReportLab Executive PDF Generator"]
     end
 
     subgraph AI ["AI Engine & Knowledge Base"]
-        Gemini["Google Gemini API (2.5 Flash)"]
+        Gemini["Google Gemini API (3 Flash / Fallback Chain)"]
         LegalRules["Deterministic Legal Heuristics Engine"]
         Checklists["Category-Specific Statutory Checklists"]
     end
@@ -125,10 +129,18 @@ Even though **LEXORA** can optionally use Gemini under the hood when `GEMINI_API
 - Instant 1-click language switching between **English**, **Kannada (ಕನ್ನಡ)**, and **Hindi (हिन्दी)**.
 - Simplifies complex clauses into native regional terms without losing legal precision.
 
-### 💬 Grounded Conversational RAG Assistant
-- Answers citizen queries strictly using document excerpts.
-- Displays clickable citations with page numbers that jump directly to and highlight the corresponding clause in the original document viewer.
-- Never hallucinates non-existent laws or clauses.
+### 💬 Grounded & Intent-Aware Conversational Assistant
+- **Smart Intent Routing**: Classifies casual greetings (`"hi"`, `"hello"`, `"thanks"`), document overview queries (`"What are in the document details?"`), practical next-step questions (`"what I have to make later"`), and specific clause queries before running document retrieval—so greetings never trigger "missing clause" errors.
+- **Plain Everyday Explanations**: Translates legal jargon into simple, clear language across English, Kannada (`ಕನ್ನಡ`), and Hindi (`हिन्दी`) via Gemini (`gemini-3-flash-preview` with automatic model fallback) or deterministic offline RAG.
+- **Evidence Citations**: Displays clickable citations with page numbers that jump directly to and highlight matching passages in Studio.
+
+### 🤖 Interactive Multilingual Voice Robot Companion (Deepgram + Murf AI Falcon)
+- **Custom Animated Robot Avatar**: Built directly in LEXORA's editorial palette (`#173D32` / `#B77B50`) with live `idle`, `listening`, `thinking`, and `speaking` states across the floating dock, drawer, and Studio controls.
+- **Neural STT & TTS (`Deepgram Nova-3` + `Murf Falcon`)**: Records citizen questions in-browser (`MediaRecorder` with silence detection) and speaks answers cleanly using Murf Falcon MultiNative Indic voices (**Anisha** and **Nikhil** toggleable live) across `en-IN`, `kn-IN`, and `hi-IN`, with automatic browser Web Speech fallback when offline or unauthenticated.
+- **Spoken Briefings & Portal Navigation**: Supports hands-free **Auto-Listen**, speech speed (`0.85x` / `1.0x` / `1.15x`), 1-tap briefings (**Read Summary**, **Read Top Risks**, **Missing Clauses**, **What to do next?**), and voice navigation commands.
+
+### 🧩 Structural PDF Missing-Clause Preview (`/pdf-preview/[id]`)
+- Renders a dedicated page-by-page structural preview showing original contract sections alongside inline dashed **`+ RECOMMENDED MISSING CLAUSE ADDITION`** slots at the exact recommended positions (with page/clause jump outline, EN/KN/HI reasons, copyable wording, and print view).
 
 ### 📊 Downloadable Executive PDF Legal Brief
 - Generates a PDF report via ReportLab formatted with the LEXORA editorial design, tabular breakdown of obligations, risk matrix, and attorney consultation checklist.
@@ -145,14 +157,16 @@ Even though **LEXORA** can optionally use Gemini under the hood when `GEMINI_API
 - **Frontend**: Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Lucide React icons, Framer Motion.
 - **Backend**: FastAPI, Python 3.12, Pydantic v2, SQLAlchemy, Uvicorn.
 - **Document Processing**: PyMuPDF (`fitz`), `python-docx`, Pillow.
-- **AI & RAG**: Google Gemini API (`gemini-2.5-flash`), custom TF-IDF grounded vector retrieval, deterministic legal heuristics engine.
-- **Reports**: ReportLab PDF Generation engine.
+- **AI & RAG**: Google Gemini API (`gemini-3-flash-preview` with fallback chain), custom intent-aware RAG retrieval, deterministic legal heuristics engine.
+- **Voice AI**: Deepgram Nova-3 Speech-to-Text (`POST /api/v1/voice/stt`), Murf AI Falcon streaming Text-to-Speech (`Anisha` & `Nikhil`, `POST /api/v1/voice/tts`), browser Web Speech fallback.
+- **Reports**: ReportLab PDF Generation engine & structural PDF missing-clause preview mapper.
 - **Database**: SQLite with WAL mode & foreign keys (`backend/lexora.db`, zero-config default) / PostgreSQL compatible (`users`, `user_sessions`, `documents`, `document_chunks`, `analysis_results`, `risk_findings`, `missing_clause_findings`, `chat_messages`, `generated_reports`).
 
-### 🔐 Authentication & Session Persistence
+### 🔐 Authentication & Exit-Ends-Session Lifecycle
 - Before signing in, only the **Home** landing page (`/`) and **Sign In** page (`/auth`) are accessible.
-- Navigating to **Dashboard**, **Upload**, **Studio**, **Risks**, **Missing Clauses**, or **Reports** while signed out automatically redirects to `/auth?redirect=...`, where users explicitly choose **Demo Account** or **Sign In Account / Create Account**.
-- Every account and login session (`token_jti`, `login_method`, timestamps, and logout revocation) is stored in SQLite (`users` and `user_sessions` tables) and validated via JWT Bearer auth.
+- Navigating to **Dashboard**, **Upload**, **Studio**, **Risks**, **Missing Clauses**, **PDF Preview**, or **Reports** while signed out automatically redirects to `/auth?redirect=...`, where users choose **Sign in with Google** (when `GOOGLE_CLIENT_ID` is set), **Demo Account**, or **Sign In / Create Account**.
+- Auth tokens are stored in tab-scoped **`sessionStorage`** (not persistent `localStorage`), and active `user_sessions` are automatically closed on server startup—so **exiting the website or restarting the local server ends the login session** and requires signing in again.
+- **Collected Login Sessions Panel**: `/dashboard` displays the user's login audit history (method, timestamp, IP, active/ended state) with an **End All Sessions & Sign Out** control.
 
 ---
 
@@ -168,7 +182,11 @@ Both scripts automatically set up `venv` and `frontend/node_modules` if missing,
 ### Option B: Manual Startup
 
 #### 0. Environment Configuration (Local)
-- **Backend / Docker (`.env`):** Copy `.env.example` to `.env` in the repository root and set `SECRET_KEY` (and optionally `GEMINI_API_KEY`; leave blank for offline deterministic mode).
+- **Backend / Docker (`.env`):** Copy `.env.example` to `.env` in the repository root and configure:
+  - `SECRET_KEY` (required for JWT signing)
+  - `GEMINI_API_KEY` & `DEFAULT_LLM_MODEL=gemini-3-flash-preview` *(optional; offline heuristics run cleanly if omitted)*
+  - `DEEPGRAM_API_KEY` & `MURF_API_KEY` (`MURF_MODEL=Falcon`, `MURF_VOICE_EN=Anisha`, `MURF_VOICE_HI=Anisha`, `MURF_VOICE_KN=Nikhil`) *(optional; browser Web Speech runs as automatic fallback)*
+  - `GOOGLE_CLIENT_ID` *(optional; enables 1-click Sign in with Google on `/auth`)*
 - **Frontend (`frontend/.env.local`):** Set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1` and `BACKEND_INTERNAL_URL=http://127.0.0.1:8000`.
 *(Both `.env` and `frontend/.env.local` are excluded from Git in `.gitignore`.)*
 
@@ -235,19 +253,19 @@ Lexora - AI LAW ASSISTANT/
 │   │   ├── core/                      # Config (.env), security/JWT auth, SQLite/DB setup
 │   │   ├── models/                    # SQLAlchemy ORM models (users, sessions, documents, reports)
 │   │   ├── schemas/                   # Pydantic request/response schemas
-│   │   ├── api/                       # Versioned REST endpoints (auth, documents, chat, samples)
-│   │   └── services/                  # PDF/DOCX extraction, deterministic + Gemini analysis, PDF export
+│   │   ├── api/                       # Versioned REST endpoints (auth, documents, analysis, chat, reports, voice)
+│   │   └── services/                  # Extraction, deterministic + Gemini analysis, PDF preview mapper, Voice AI, ReportLab export
 │   └── tests/
-│       └── test_backend.py            # Automated backend API & analysis test suite
+│       └── test_backend.py            # Automated backend API, voice, session, and analysis test suite
 │
 └── frontend/
     ├── Dockerfile                     # Frontend container build definition
     ├── package.json                   # Next.js, React, Tailwind CSS dependencies
     ├── .env.local                     # Local frontend API URL config (gitignored)
     └── src/
-        ├── app/                       # Next.js App Router pages (Home, Auth, Workspace, Samples)
-        ├── components/                # Reusable UI modules (Navbar, Auth guard, Workspace tabs, Preview)
-        └── lib/                       # API client, Auth/Session context, EN/KN/HI i18n dictionary
+        ├── app/                       # Next.js App Router pages (Home, Auth, Dashboard, Upload, Studio, Risks, Missing, PDF Preview, Reports)
+        ├── components/                # Reusable UI modules (Navbar, Auth guard, VoiceRobotAvatar, VoiceAgentWidget, Footer)
+        └── lib/                       # API client, sessionStorage Auth context, EN/KN/HI i18n dictionary, hybrid Voice Engine
 ```
 
 All backend modules (`backend/app/core/`, `models/`, `schemas/`, `api/`, `services/`) and frontend modules (`frontend/src/lib/`, `components/`, `app/`) include file-level and function-level comments describing **what** each module does, **why** it is implemented that way, and **where** it is used.
