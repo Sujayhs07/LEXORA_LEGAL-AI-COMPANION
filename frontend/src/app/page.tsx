@@ -118,19 +118,19 @@ export default function LandingPage() {
       </section>
 
       {/* Editorial Animated TextLoop Ribbon */}
-      <section className="max-w-6xl mx-auto px-2 sm:px-6 lg:px-8 -my-8 sm:-my-12">
-        <div className="h-[155px] sm:h-[210px] flex items-center justify-center overflow-hidden">
+      <section className="max-w-6xl mx-auto px-2 sm:px-6 lg:px-8 -my-8 sm:-my-10">
+        <div className="h-[96px] sm:h-[120px] flex items-center justify-center overflow-hidden">
           <TextLoop
             text={loc(
               'Know Your Rights · Spot Hidden Traps · AI Voice Companion',
               'ನಿಮ್ಮ ಹಕ್ಕುಗಳನ್ನು ತಿಳಿಯಿರಿ · ಅಪಾಯ ಪತ್ತೆ · ಎಐ ಧ್ವನಿ ಸಹಾಯಕ',
               'अपने अधिकार जानें · छुपे जोखिम खोजें · एआई वॉइस साथी'
             )}
-            shape="wave"
+            shape="line"
             speed={80}
             direction="forward"
             separator="✦"
-            curviness={28}
+            curviness={0}
             tilt={0}
             fontSize={30}
             fontWeight={700}
@@ -141,9 +141,7 @@ export default function LandingPage() {
             ribbonColor="#173D32"
             ribbonWidth={68}
             edgeFade={0.18}
-            cross
-            crossColor="#B77B50"
-            crossAngle={12}
+            cross={false}
             draggable
             scrollBoost={0.5}
             pauseOnHover
