@@ -10,6 +10,7 @@ Why: Keeps third-party API keys strictly on the backend, delivers sub-second neu
 Used by: `app/api/voice.py` and `tests/test_backend.py`.
 """
 
+from collections import OrderedDict
 import base64
 import re
 from typing import Dict, Any, List, Optional, Tuple
@@ -28,9 +29,17 @@ FALCON_VOICES: List[str] = ["Anisha", "Nikhil"]
 
 
 class VoiceService:
-    """Async adapter for Deepgram STT and Murf AI Falcon TTS."""
+    """Async adapter for Deepgram STT and Murf AI Falcon TTS with keep-alive pooling & caching."""
 
     _cached_voices: Optional[List[Dict[str, Any]]] = None
+    _http_client: Optional[httpx.AsyncClient] = None
+    _tts_cache: "OrderedDict[Tuple[str, str, str], bytes]" = OrderedDict()
+
+    @classmethod
+    def _get_client(cls) -> httpx.AsyncClient:
+        if cls._http_client is None or cls._http_client.is_closed:
+            cls._http_client = httpx.AsyncClient(timeout=30.0)
+        return cls._http_client
 
     @staticmethod
     def get_status() -> Dict[str, Any]:
@@ -98,34 +107,34 @@ class VoiceService:
             "Content-Type": base_ct,
         }
 
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            params = {
+        client = VoiceService._get_client()
+        params = {
+            "model": settings.DEEPGRAM_MODEL or "nova-3",
+            "smart_format": "true",
+            "punctuate": "true",
+            "language": dg_lang,
+        }
+        resp = await client.post(
+            "https://api.deepgram.com/v1/listen",
+            params=params,
+            headers=headers,
+            content=audio_bytes,
+        )
+
+        # Retry with Deepgram multilingual mode if explicit code triggers a model-language error
+        if resp.status_code == 400 and dg_lang != "multi":
+            retry_params = {
                 "model": settings.DEEPGRAM_MODEL or "nova-3",
                 "smart_format": "true",
                 "punctuate": "true",
-                "language": dg_lang,
+                "language": "multi",
             }
             resp = await client.post(
                 "https://api.deepgram.com/v1/listen",
-                params=params,
+                params=retry_params,
                 headers=headers,
                 content=audio_bytes,
             )
-
-            # Retry with Deepgram multilingual mode if explicit code triggers a model-language error
-            if resp.status_code == 400 and dg_lang != "multi":
-                retry_params = {
-                    "model": settings.DEEPGRAM_MODEL or "nova-3",
-                    "smart_format": "true",
-                    "punctuate": "true",
-                    "language": "multi",
-                }
-                resp = await client.post(
-                    "https://api.deepgram.com/v1/listen",
-                    params=retry_params,
-                    headers=headers,
-                    content=audio_bytes,
-                )
 
         if resp.status_code >= 400:
             raise HTTPException(
@@ -279,58 +288,69 @@ class VoiceService:
         resolved_voice, target_locale = await cls.resolve_voice(language, api_key, voice_id)
         model_name = (settings.MURF_MODEL or "Falcon").strip()
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            if "falcon" in model_name.lower():
-                audio_bytes = await cls._synthesize_falcon_stream(
-                    client=client,
-                    api_key=api_key,
-                    clean_text=clean_text,
-                    voice_id=resolved_voice,
-                    target_locale=target_locale,
-                    model_name=model_name,
-                )
-                if audio_bytes:
-                    return audio_bytes, resolved_voice
+        cache_key = (resolved_voice, target_locale, clean_text)
+        if cache_key in cls._tts_cache:
+            cls._tts_cache.move_to_end(cache_key)
+            return cls._tts_cache[cache_key], resolved_voice
 
-            # Standard /v1/speech/generate fallback for non-Falcon models
-            murf_rate = max(-50, min(50, int(round((rate - 1.0) * 100))))
-            payload: Dict[str, Any] = {
-                "text": clean_text,
-                "voiceId": resolved_voice,
-                "format": "MP3",
-                "rate": murf_rate,
-                "multiNativeLocale": target_locale,
-            }
-            if model_name and "falcon" not in model_name.lower():
-                payload["modelVersion"] = model_name
+        def _remember_audio(audio_data: bytes) -> bytes:
+            cls._tts_cache[cache_key] = audio_data
+            if len(cls._tts_cache) > 32:
+                cls._tts_cache.popitem(last=False)
+            return audio_data
 
-            resp = await client.post(
-                "https://api.murf.ai/v1/speech/generate",
-                headers={
-                    "api-key": api_key,
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                },
-                json=payload,
+        client = cls._get_client()
+        if "falcon" in model_name.lower():
+            audio_bytes = await cls._synthesize_falcon_stream(
+                client=client,
+                api_key=api_key,
+                clean_text=clean_text,
+                voice_id=resolved_voice,
+                target_locale=target_locale,
+                model_name=model_name,
+            )
+            if audio_bytes:
+                return _remember_audio(audio_bytes), resolved_voice
+
+        # Standard /v1/speech/generate fallback for non-Falcon models
+        murf_rate = max(-50, min(50, int(round((rate - 1.0) * 100))))
+        payload: Dict[str, Any] = {
+            "text": clean_text,
+            "voiceId": resolved_voice,
+            "format": "MP3",
+            "rate": murf_rate,
+            "multiNativeLocale": target_locale,
+        }
+        if model_name and "falcon" not in model_name.lower():
+            payload["modelVersion"] = model_name
+
+        resp = await client.post(
+            "https://api.murf.ai/v1/speech/generate",
+            headers={
+                "api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json=payload,
+        )
+
+        if resp.status_code >= 400:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Murf AI TTS failed ({resp.status_code}): {resp.text[:240]}",
             )
 
-            if resp.status_code >= 400:
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"Murf AI TTS failed ({resp.status_code}): {resp.text[:240]}",
-                )
+        data = resp.json()
+        encoded = data.get("encodedAudio")
+        if encoded:
+            return _remember_audio(base64.b64decode(encoded)), resolved_voice
 
-            data = resp.json()
-            encoded = data.get("encodedAudio")
-            if encoded:
-                return base64.b64decode(encoded), resolved_voice
+        audio_url = data.get("audioFile")
+        if not audio_url:
+            raise HTTPException(status_code=502, detail="Murf AI did not return audio output.")
 
-            audio_url = data.get("audioFile")
-            if not audio_url:
-                raise HTTPException(status_code=502, detail="Murf AI did not return audio output.")
+        audio_resp = await client.get(audio_url)
+        if audio_resp.status_code >= 400:
+            raise HTTPException(status_code=502, detail="Failed to download generated Murf audio.")
 
-            audio_resp = await client.get(audio_url)
-            if audio_resp.status_code >= 400:
-                raise HTTPException(status_code=502, detail="Failed to download generated Murf audio.")
-
-            return audio_resp.content, resolved_voice
+        return _remember_audio(audio_resp.content), resolved_voice

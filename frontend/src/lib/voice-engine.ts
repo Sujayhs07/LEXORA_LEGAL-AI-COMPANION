@@ -368,7 +368,8 @@ function speakWithBrowserTts(spokenText: string, sessionId: number, options: Spe
 
 /**
  * Speaks text using Murf AI neural TTS when configured & authenticated,
- * with automatic fallback to browser SpeechSynthesis.
+ * pipelining sentence 1 first while pre-fetching remaining sentences in parallel
+ * so playback starts as quickly as possible, with automatic Web Speech fallback.
  */
 export function speakText(rawText: string, options: SpeakOptions): void {
   const { language, rate = 1.0, voiceId, onStart, onEnd } = options;
@@ -387,40 +388,96 @@ export function speakText(rawText: string, options: SpeakOptions): void {
     if (sessionId !== activeSpeechSession) return;
 
     if (status.murf_enabled && hasAuthToken()) {
+      const chosenVoice = voiceId || getPreferredMurfVoice();
+
+      // Split into first sentence + remaining text (~240 chars per chunk) to start talking faster
+      const rawSentences = splitIntoSpeechChunks(spokenText, 160);
+      const murfChunks: string[] = [];
+      if (rawSentences.length <= 1) {
+        murfChunks.push(spokenText);
+      } else {
+        murfChunks.push(rawSentences[0]);
+        let rest = rawSentences.slice(1).join(' ');
+        while (rest.length > 0) {
+          if (rest.length <= 420) {
+            murfChunks.push(rest);
+            break;
+          }
+          const slicePoint = rest.lastIndexOf('.', 420);
+          const cut = slicePoint > 120 ? slicePoint + 1 : 420;
+          murfChunks.push(rest.slice(0, cut).trim());
+          rest = rest.slice(cut).trim();
+        }
+      }
+
+      let started = false;
       try {
-        onStart?.();
-        const chosenVoice = voiceId || getPreferredMurfVoice();
-        const blob = await api.synthesizeSpeech(spokenText, language, rate, chosenVoice);
-        if (sessionId !== activeSpeechSession) return;
+        let nextPromise: Promise<Blob> | null = api.synthesizeSpeech(murfChunks[0], language, rate, chosenVoice);
 
-        const objectUrl = URL.createObjectURL(blob);
-        const audio = new Audio(objectUrl);
-        audio.playbackRate = rate;
-        activeAudioEl = audio;
-        activeAudioUrl = objectUrl;
+        for (let idx = 0; idx < murfChunks.length; idx++) {
+          if (sessionId !== activeSpeechSession) return;
+          const currentPromise: Promise<Blob> =
+            nextPromise || api.synthesizeSpeech(murfChunks[idx], language, rate, chosenVoice);
 
-        let settled = false;
+          // Start prefetching chunk idx + 1 while awaiting / playing chunk idx
+          nextPromise =
+            idx + 1 < murfChunks.length
+              ? api.synthesizeSpeech(murfChunks[idx + 1], language, rate, chosenVoice)
+              : null;
 
-        audio.onended = () => {
-          if (settled || sessionId !== activeSpeechSession) return;
-          settled = true;
+          const blob = await currentPromise;
+          if (sessionId !== activeSpeechSession) return;
+
+          if (!started) {
+            started = true;
+            onStart?.();
+          }
+
+          await new Promise<void>((resolve, reject) => {
+            const objectUrl = URL.createObjectURL(blob);
+            const audio = new Audio(objectUrl);
+            audio.playbackRate = rate;
+            activeAudioEl = audio;
+            activeAudioUrl = objectUrl;
+
+            let settled = false;
+
+            audio.onended = () => {
+              if (settled || sessionId !== activeSpeechSession) return;
+              settled = true;
+              cleanupAudioElement();
+              resolve();
+            };
+
+            audio.onerror = () => {
+              if (settled || sessionId !== activeSpeechSession) return;
+              settled = true;
+              cleanupAudioElement();
+              reject(new Error('Audio element playback failed'));
+            };
+
+            audio.play().catch((err) => {
+              if (settled || sessionId !== activeSpeechSession) return;
+              settled = true;
+              cleanupAudioElement();
+              reject(err);
+            });
+          });
+        }
+
+        if (sessionId === activeSpeechSession) {
           activeSpeechSession += 1;
-          cleanupAudioElement();
           onEnd?.();
-        };
-
-        audio.onerror = () => {
-          if (settled || sessionId !== activeSpeechSession) return;
-          settled = true;
-          cleanupAudioElement();
-          speakWithBrowserTts(spokenText, sessionId, options);
-        };
-
-        await audio.play();
+        }
         return;
       } catch {
         if (sessionId !== activeSpeechSession) return;
         cleanupAudioElement();
+        if (started) {
+          activeSpeechSession += 1;
+          onEnd?.();
+          return;
+        }
       }
     }
 
@@ -602,16 +659,17 @@ function startDeepgramListening(options: ListenOptions): ListeningHandle {
               sum += v * v;
             }
             const rms = Math.sqrt(sum / dataArray.length);
-            if (rms > 0.025) {
+            if (rms > 0.022) {
               spokeOnce = true;
               quietTicks = 0;
             } else if (spokeOnce) {
               quietTicks += 1;
-              if (quietTicks >= 9) {
+              // ~0.9s silence after speech stops -> crisp turnaround to Deepgram
+              if (quietTicks >= 6) {
                 stopRecording();
               }
             }
-          }, 200);
+          }, 150);
         }
       } catch {
         // Silence detector is optional; manual tap & maxTimer remain active

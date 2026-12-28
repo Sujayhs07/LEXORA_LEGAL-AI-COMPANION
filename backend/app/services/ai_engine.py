@@ -49,6 +49,14 @@ LANGUAGE_STYLE_INSTRUCTIONS: Dict[str, str] = {
 
 
 class AIEngine:
+    _http_client: Optional[httpx.AsyncClient] = None
+
+    @classmethod
+    def _get_client(cls) -> httpx.AsyncClient:
+        if cls._http_client is None or cls._http_client.is_closed:
+            cls._http_client = httpx.AsyncClient(timeout=20.0)
+        return cls._http_client
+
     @staticmethod
     def _candidate_models() -> List[str]:
         configured = (settings.DEFAULT_LLM_MODEL or "").strip()
@@ -61,8 +69,9 @@ class AIEngine:
         temperature: float = 0.25,
         max_output_tokens: int = 2048,
         json_mode: bool = False,
+        disable_thinking: bool = False,
     ) -> Optional[str]:
-        """Calls Gemini `generateContent` across resilient Flash/Lite fallback models."""
+        """Calls Gemini `generateContent` using keep-alive pooling and resilient model fallback."""
         api_key = (settings.GEMINI_API_KEY or "").strip()
         if not api_key:
             return None
@@ -73,32 +82,43 @@ class AIEngine:
         }
         if json_mode:
             generation_config["response_mime_type"] = "application/json"
+        if disable_thinking:
+            generation_config["thinkingConfig"] = {"thinkingBudget": 0}
 
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": generation_config,
-        }
+        client = AIEngine._get_client()
+        for model_name in AIEngine._candidate_models():
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            cfg = dict(generation_config)
+            if "lite" in model_name.lower() and "thinkingConfig" in cfg:
+                cfg.pop("thinkingConfig", None)
 
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            for model_name in AIEngine._candidate_models():
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                try:
-                    resp = await client.post(url, json=payload)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        text = (
-                            data.get("candidates", [{}])[0]
-                            .get("content", {})
-                            .get("parts", [{}])[0]
-                            .get("text", "")
-                            .strip()
-                        )
-                        if text:
-                            return text
-                    else:
-                        logger.warning(f"Gemini model {model_name} returned {resp.status_code}; trying next fallback.")
-                except Exception as exc:
-                    logger.warning(f"Gemini model {model_name} failed ({exc}); trying next fallback.")
+            payload = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": cfg,
+            }
+            try:
+                resp = await client.post(url, json=payload)
+                if resp.status_code == 400 and "thinkingConfig" in cfg:
+                    cfg.pop("thinkingConfig", None)
+                    resp = await client.post(
+                        url,
+                        json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": cfg},
+                    )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    text = (
+                        data.get("candidates", [{}])[0]
+                        .get("content", {})
+                        .get("parts", [{}])[0]
+                        .get("text", "")
+                        .strip()
+                    )
+                    if text:
+                        return text
+                else:
+                    logger.warning(f"Gemini model {model_name} returned {resp.status_code}; trying next fallback.")
+            except Exception as exc:
+                logger.warning(f"Gemini model {model_name} failed ({exc}); trying next fallback.")
         return None
 
     @staticmethod
@@ -208,7 +228,12 @@ class AIEngine:
                     f"Reply naturally and casually in 1-2 short sentences. Do NOT mention missing clauses, "
                     f"legal disclaimers, or say 'not found in the document'."
                 )
-                text = await AIEngine._generate_with_gemini(casual_prompt, temperature=0.5, max_output_tokens=512)
+                text = await AIEngine._generate_with_gemini(
+                    casual_prompt,
+                    temperature=0.5,
+                    max_output_tokens=256,
+                    disable_thinking=True,
+                )
                 if text:
                     return text, []
             return RAGEngine.casual_reply(query, language=lang, has_document=bool(chunks)), []
@@ -255,7 +280,12 @@ class AIEngine:
                     f"USER QUESTION: {query}"
                 )
 
-                text = await AIEngine._generate_with_gemini(prompt, temperature=0.25, max_output_tokens=2048)
+                text = await AIEngine._generate_with_gemini(
+                    prompt,
+                    temperature=0.25,
+                    max_output_tokens=1024,
+                    disable_thinking=True,
+                )
                 if text:
                     citations = [
                         {
@@ -298,7 +328,12 @@ class AIEngine:
                     f"The user just said casually: '{query}'.\n"
                     f"Reply warmly and naturally in 1-2 short sentences without any legal jargon or disclaimers."
                 )
-                text = await AIEngine._generate_with_gemini(casual_prompt, temperature=0.5, max_output_tokens=512)
+                text = await AIEngine._generate_with_gemini(
+                    casual_prompt,
+                    temperature=0.5,
+                    max_output_tokens=256,
+                    disable_thinking=True,
+                )
                 if text:
                     return text
             return RAGEngine.casual_reply(query, language=lang, has_document=bool(doc_context))
@@ -327,7 +362,12 @@ class AIEngine:
             f"USER QUESTION: {query}"
         )
 
-        text = await AIEngine._generate_with_gemini(prompt, temperature=0.3, max_output_tokens=2048)
+        text = await AIEngine._generate_with_gemini(
+            prompt,
+            temperature=0.3,
+            max_output_tokens=1024,
+            disable_thinking=True,
+        )
         if text:
             return text
 
