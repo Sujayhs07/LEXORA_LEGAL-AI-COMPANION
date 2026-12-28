@@ -42,6 +42,9 @@ Start-Sleep -Seconds 3
 
 # Start Frontend
 Write-Host "2. Launching Frontend Web App on http://localhost:3000 ..." -ForegroundColor Yellow
+if (Test-Path ".\frontend\.next\BUILD_ID") {
+    Remove-Item -Recurse -Force ".\frontend\.next"
+}
 $frontendProc = Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $PSScriptRoot "frontend") -ArgumentList "/k", "npm run dev" -PassThru
 
 Start-Sleep -Seconds 3

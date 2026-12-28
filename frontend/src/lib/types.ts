@@ -17,6 +17,16 @@ export interface User {
   last_login_at?: string | null;
 }
 
+export interface UserSessionItem {
+  id: number;
+  login_method: string;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  created_at: string;
+  expires_at: string;
+  revoked_at?: string | null;
+}
+
 export interface DocumentChunk {
   id: number;
   chunk_index: number;
@@ -118,4 +128,57 @@ export interface ChatMessage {
   content: string;
   citations: CitationItem[];
   created_at: string;
+}
+
+export interface PdfInlineRisk {
+  id?: number;
+  severity: 'High' | 'Medium' | 'Low';
+  clause_reference: string;
+  explanation_en: string;
+  explanation_kn?: string;
+  explanation_hi?: string;
+}
+
+export interface PdfMissingInsertion {
+  insertion_id: string;
+  missing_clause_id: number;
+  clause_name: string;
+  status: string;
+  clause_type: string;
+  importance_level: string;
+  target_page: number;
+  insert_after_heading: string;
+  insert_position_label: string;
+  anchor_reason_en: string;
+  anchor_reason_kn?: string;
+  anchor_reason_hi?: string;
+  why_it_matters_en: string;
+  why_it_matters_kn?: string;
+  why_it_matters_hi?: string;
+  recommended_standard_language?: string;
+}
+
+export interface PdfPreviewBlock {
+  chunk_id: number;
+  chunk_index: number;
+  clause_heading: string;
+  content: string;
+  inline_risks: PdfInlineRisk[];
+  missing_insertions_after: PdfMissingInsertion[];
+}
+
+export interface PdfPreviewPage {
+  page_number: number;
+  blocks: PdfPreviewBlock[];
+}
+
+export interface PdfPreviewResponse {
+  document_id: number;
+  title: string;
+  category: string;
+  overall_risk_level: string;
+  total_pages: number;
+  total_missing_additions: number;
+  insertion_outline: PdfMissingInsertion[];
+  pages: PdfPreviewPage[];
 }

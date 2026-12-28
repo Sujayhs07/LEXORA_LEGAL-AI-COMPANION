@@ -16,6 +16,7 @@ from app.models.user import User
 from app.models.document import Document, AnalysisResult, RiskFinding, MissingClauseFinding
 from app.schemas.analysis import AnalysisResultResponse
 from app.services.ai_engine import AIEngine
+from app.services.pdf_preview_service import PdfPreviewService
 
 router = APIRouter(prefix="/analysis", tags=["Document Analysis"])
 
@@ -154,4 +155,73 @@ def get_analysis(
         risks=doc.risks,
         missing_clauses=doc.missing_clauses,
         created_at=doc.analysis.created_at
+    )
+
+
+@router.get("/{document_id}/pdf-preview")
+async def get_pdf_insertion_preview(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Returns a structural page-by-page preview of the document showing each missing clause
+    and the exact section/page where it should be added.
+    """
+    doc = db.query(Document).filter(Document.id == document_id, Document.user_id == current_user.id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    if not doc.analysis:
+        await analyze_document(document_id=document_id, db=db, current_user=current_user)
+        db.refresh(doc)
+
+    chunks_data = [
+        {
+            "id": c.id,
+            "chunk_index": c.chunk_index,
+            "page_number": c.page_number,
+            "clause_heading": c.clause_heading,
+            "content": c.content,
+        }
+        for c in sorted(doc.chunks, key=lambda item: item.chunk_index)
+    ]
+
+    risks_data = [
+        {
+            "id": r.id,
+            "severity": r.severity,
+            "page_number": r.page_number,
+            "clause_reference": r.clause_reference,
+            "original_text": r.original_text,
+            "explanation_en": r.explanation_en,
+            "explanation_kn": r.explanation_kn,
+            "explanation_hi": r.explanation_hi,
+        }
+        for r in (doc.risks or [])
+    ]
+
+    missing_data = [
+        {
+            "id": mc.id,
+            "clause_name": mc.clause_name,
+            "status": mc.status,
+            "clause_type": mc.clause_type,
+            "importance_level": mc.importance_level,
+            "why_it_matters_en": mc.why_it_matters_en,
+            "why_it_matters_kn": mc.why_it_matters_kn,
+            "why_it_matters_hi": mc.why_it_matters_hi,
+            "recommended_standard_language": mc.recommended_standard_language,
+        }
+        for mc in (doc.missing_clauses or [])
+    ]
+
+    return PdfPreviewService.build_preview(
+        document_id=doc.id,
+        title=doc.title,
+        category=doc.category,
+        overall_risk_level=doc.analysis.overall_risk_level if doc.analysis else "Moderate",
+        chunks=chunks_data,
+        risks=risks_data,
+        missing_clauses=missing_data,
     )

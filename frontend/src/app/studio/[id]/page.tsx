@@ -259,7 +259,7 @@ function AnalysisStudioContent() {
     }
   }, [documentId, user]);
 
-  // Re-fetch chat history in the active language whenever user switches EN / ಕನ್ನಡ / हिन्दी
+  // Re-fetch chat history when switching EN / ಕನ್ನಡ / हिन्दी or when Voice Agent posts a message
   useEffect(() => {
     if (!user || !document || sendingChat) return;
     api
@@ -267,6 +267,24 @@ function AnalysisStudioContent() {
       .then((history) => setChatMessages(history.messages))
       .catch(() => {});
   }, [language, documentId, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const onVoiceChatUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ documentId?: number }>).detail;
+      if (detail?.documentId === documentId) {
+        api
+          .getChatHistory(documentId, language)
+          .then((history) => {
+            setChatMessages(history.messages);
+            scrollChatToBottom();
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('lexora-chat-updated', onVoiceChatUpdated);
+    return () => window.removeEventListener('lexora-chat-updated', onVoiceChatUpdated);
+  }, [documentId, language, user]);
 
   // Navigate directly from finding or citation to matching clause on left pane
   const scrollToPassage = (pageNumber: number, matchText?: string) => {
@@ -839,17 +857,26 @@ function AnalysisStudioContent() {
             {/* 4. MISSING CLAUSES */}
             {activeTab === 'missing' && (
               <div className="space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-[#D8D0C3]">
+                <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#D8D0C3]">
                   <span className="text-xs text-[#77766E]">
                     Audited against standard protective checklists for {document.category}
                   </span>
-                  <Link
-                    href={`/missing-clauses/${document.id}`}
-                    className="text-xs font-semibold text-[#B77B50] hover:underline flex items-center space-x-1"
-                  >
-                    <span>{t('studioOpenChecklist')}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
+                  <div className="flex items-center space-x-3">
+                    <Link
+                      href={`/pdf-preview/${document.id}`}
+                      className="text-xs font-semibold text-[#173D32] hover:underline flex items-center space-x-1"
+                    >
+                      <span>{t('openPdfPreviewBtn')}</span>
+                      <ExternalLink className="w-3 h-3 text-[#B77B50]" />
+                    </Link>
+                    <Link
+                      href={`/missing-clauses/${document.id}`}
+                      className="text-xs font-semibold text-[#B77B50] hover:underline flex items-center space-x-1"
+                    >
+                      <span>{t('studioOpenChecklist')}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
 
                 {analysis?.missing_clauses?.map((mc) => (

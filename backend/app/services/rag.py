@@ -11,7 +11,7 @@ Used by: `app/services/ai_engine.py` (`chat_rag`) and `backend/tests/test_backen
 
 import re
 import math
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Optional, Tuple
 
 class RAGEngine:
     """
@@ -312,16 +312,226 @@ class RAGEngine:
         return "", takeaway
 
     @staticmethod
+    def detect_query_intent(query: str) -> str:
+        """
+        Classifies user message before RAG search so casual greetings never trigger
+        'clause not found / missing clause' replies, and overview questions get document form.
+        Returns: 'casual' | 'document_details' | 'next_steps' | 'clause_question'.
+        """
+        cleaned = re.sub(r'[!.,?]+', '', (query or '').strip().lower())
+        if not cleaned:
+            return "casual"
+
+        casual_exact = {
+            "hi", "hii", "hiii", "hello", "helo", "hey", "heyy", "yo", "hola",
+            "namaste", "namaskara", "vanakkam", "good morning", "good afternoon",
+            "good evening", "good night", "how are you", "how r u", "whats up",
+            "what's up", "who are you", "thanks", "thank you", "thx", "ty",
+            "ok", "okay", "alright", "fine", "great", "nice", "cool", "bye", "goodbye",
+            "ನಮಸ್ಕಾರ", "ಹಾಯ್", "ಹಲೋ", "ಧನ್ಯವಾದ", "ಧನ್ಯವಾದಗಳು", "ಹೇಗಿದ್ದೀರಾ", "ಸರಿ",
+            "नमस्ते", "हाय", "हैलो", "हेलो", "धन्यवाद", "शुक्रिया", "कैसे हो", "कैसे हैं", "ठीक है",
+        }
+        if cleaned in casual_exact or re.match(
+            r'^(?:hi+|hello+|hey+|namaste|namaskara)\s*(?:there|lexora|friend|sir|madam|bro|bot|assistant)?$',
+            cleaned,
+        ):
+            return "casual"
+
+        if re.search(
+            r'(document\s+details|details\s+of\s+(?:the\s+|this\s+)?document|what\s+(?:is|are)\s+in\s+(?:the\s+|this\s+)?(?:document|contract|pdf|file)|about\s+this\s+(?:document|contract|pdf)|full\s+overview|ದಾಖಲೆಯ\s+ವಿವರ|ದಾಖಲೆಯಲ್ಲಿ\s+ಏನಿದೆ|दस्तावेज़\s+का\s+विवरण|दस्तावेज़\s+में\s+क्या\s+है)',
+            cleaned,
+        ):
+            return "document_details"
+
+        if RAGEngine._is_next_steps_query(cleaned):
+            return "next_steps"
+
+        return "clause_question"
+
+    @staticmethod
+    def casual_reply(query: str, language: str = "en", has_document: bool = False) -> str:
+        """Returns a warm, natural conversational greeting without referencing missing clauses."""
+        cleaned = (query or "").strip().lower()
+        is_thanks = any(w in cleaned for w in ("thank", "thx", "ಧನ್ಯವಾದ", "धन्यवाद", "शुक्रिया"))
+        is_bye = any(w in cleaned for w in ("bye", "goodbye"))
+
+        if language == "kn":
+            if is_thanks:
+                return "ಧನ್ಯವಾದಗಳು! ನಿಮಗೆ ಬೇರೆ ಏನಾದರೂ ಸಹಾಯ ಬೇಕಿದ್ದರೆ ದಯವಿಟ್ಟು ಕೇಳಿ."
+            if is_bye:
+                return "ಧನ್ಯವಾದಗಳು! ನಿಮ್ಮ ಒಪ್ಪಂದಗಳ ಬಗ್ಗೆ ಯಾವಾಗ ಬೇಕಾದರೂ ಕೇಳಿ."
+            return (
+                "ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ. ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ — ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ? "
+                + ("ಈ ಒಪ್ಪಂದದ ವಿವರಗಳು, ಅಪಾಯಗಳು ಅಥವಾ ಕಾಣೆಯಾದ ಷರತ್ತುಗಳ ಬಗ್ಗೆ ಕೇಳಬಹುದು." if has_document else "ನಿಮ್ಮ ದಾಖಲೆಗಳು ಅಥವಾ ಕಾನೂನು ಪ್ರಶ್ನೆಗಳ ಬಗ್ಗೆ ಕೇಳಿ.")
+            )
+        if language == "hi":
+            if is_thanks:
+                return "आपका स्वागत है! अगर कोई और सवाल हो तो बेझिझक पूछें।"
+            if is_bye:
+                return "अलविदा! जब भी किसी दस्तावेज़ में मदद चाहिए हो, मुझे बताइए।"
+            return (
+                "नमस्ते! मैं लेक्सोरा हूँ। बताइए आज मैं आपकी क्या मदद करूँ? "
+                + ("आप इस दस्तावेज़ के विवरण, जोखिम या आगे क्या करना है—कुछ भी पूछ सकते हैं।" if has_document else "आप कोई भी दस्तावेज़ या सामान्य सवाल पूछ सकते हैं।")
+            )
+
+        if is_thanks:
+            return "You're very welcome! Let me know anytime if you want to check anything else."
+        if is_bye:
+            return "Goodbye! Feel free to come back whenever you need help checking a document."
+        return (
+            "Hi! Doing great—nice to talk with you. "
+            + (
+                "What would you like to know about this contract? You can ask for the document details, top risks, or what to do next."
+                if has_document
+                else "How can I help you today? You can ask any question or open a contract from your Dashboard."
+            )
+        )
+
+    @staticmethod
+    def format_document_details(
+        analysis_context: Optional[Dict[str, Any]],
+        chunks: List[Dict[str, Any]],
+        language: str = "en",
+    ) -> str:
+        """Formats full contract metadata, summary, risks, and missing safeguards in clear document form."""
+        title = (analysis_context or {}).get("title") or "Uploaded Legal Document"
+        category = (analysis_context or {}).get("category") or "Contract"
+        risk_level = (analysis_context or {}).get("overall_risk_level") or "Pending"
+        pages = max((c.get("page_number", 1) for c in chunks), default=1)
+        sections = [c.get("clause_heading") for c in chunks if c.get("clause_heading")][:5]
+        section_str = ", ".join(sections) if sections else "General Clauses"
+        risks = (analysis_context or {}).get("risks") or []
+        missing = (analysis_context or {}).get("missing_clauses") or []
+        summary = (analysis_context or {}).get("summary_en") or (chunks[0].get("content", "")[:220] if chunks else "")
+
+        if language == "kn":
+            return (
+                f"ದಾಖಲೆಯ ವಿವರಗಳು:\n"
+                f"• ಶೀರ್ಷಿಕೆ: {title} ({category})\n"
+                f"• ಪುಟಗಳು: {pages} | ಅಪಾಯ ಮಟ್ಟ: {risk_level}\n"
+                f"• ಪ್ರಮುಖ ವಿಭಾಗಗಳು: {section_str}\n"
+                f"• ಪತ್ತೆಯಾದ ಅಪಾಯಗಳು: {len(risks)} | ಕಾಣೆಯಾದ ರಕ್ಷಣಾ ಷರತ್ತುಗಳು: {len(missing)}\n\n"
+                f"ಸಾರಾಂಶ: {summary}"
+            )
+        if language == "hi":
+            return (
+                f"दस्तावेज़ का पूरा विवरण:\n"
+                f"• नाम: {title} ({category})\n"
+                f"• कुल पृष्ठ: {pages} | जोखिम स्तर: {risk_level}\n"
+                f"• मुख्य भाग: {section_str}\n"
+                f"• पाए गए जोखिम: {len(risks)} | गायब सुरक्षा नियम: {len(missing)}\n\n"
+                f"सरल सारांश: {summary}"
+            )
+        return (
+            f"Document Details:\n"
+            f"• Title: {title} ({category})\n"
+            f"• Length: {pages} page(s) | Overall Risk: {risk_level}\n"
+            f"• Main Sections: {section_str}\n"
+            f"• Issues Found: {len(risks)} risk(s) and {len(missing)} missing protection(s)\n\n"
+            f"What it says: {summary}"
+        )
+
+    @staticmethod
+    def _is_next_steps_query(query: str) -> bool:
+        """Detects practical citizen action questions like 'what I have to make later' or 'what next'."""
+        lower = (query or "").lower()
+        return bool(
+            re.search(
+                r'(what\s+(?:should|do|must|have\s+to)\s+i\s+(?:do|make|prepare|check|change|ask)|make\s+later|do\s+later|next\s+step|before\s+sign|after\s+sign|action\s+plan|ಮುಂದೆ\s+ಏನು|ತಯಾರಿ|आगे\s+क्या|बाद\s+में\s+क्या)',
+                lower,
+            )
+        )
+
+    @staticmethod
+    def general_guidance_fallback(query: str, language: str = "en") -> str:
+        """Simple, citizen-friendly guidance when answering outside a contract without Gemini."""
+        if RAGEngine._is_next_steps_query(query):
+            if language == "kn":
+                return (
+                    "ಸಹಿ ಮಾಡುವ ಮೊದಲು ಮತ್ತು ನಂತರ ನೀವು ಮಾಡಬೇಕಾದ 3 ಸರಳ ಹಂತಗಳು:\n"
+                    "1. ಗುರುತಿನ ಚೀಟಿ, ಪಾವತಿ ರಶೀದಿ ಮತ್ತು ಲಿಖಿತ ಒಪ್ಪಂದದ ಪ್ರತಿಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಿ.\n"
+                    "2. ನೋಟಿಸ್ ಅವಧಿ, ಮರುಪಾವತಿ ದಿನಾಂಕ ಮತ್ತು ದಂಡದ ನಿಯಮಗಳನ್ನು ಬದಲಾಯಿಸಲು ಕೇಳಿ.\n"
+                    "3. ನಿಮ್ಮ ಒಪ್ಪಂದವನ್ನು LEXORA ಗೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ 'ಅಪಾಯಗಳು' ಮತ್ತು 'ಕಾಣೆಯಾದ ಷರತ್ತುಗಳನ್ನು' ಪರಿಶೀಲಿಸಿ."
+                )
+            if language == "hi":
+                return (
+                    "दस्तखत करने से पहले और बाद में करने के 3 आसान काम:\n"
+                    "1. अपना पहचान पत्र, पेमेंट की रसीद और पक्के समझौते की कॉपी संभालकर रखें।\n"
+                    "2. नोटिस समय, पैसे वापसी की तारीख और जुर्माने वाली शर्तों को साफ लिखवाने को कहें।\n"
+                    "3. अपना दस्तावेज़ LEXORA में अपलोड करके जोखिम और गायब सुरक्षा नियम जाँच लें।"
+                )
+            return (
+                "Here are 3 simple things to prepare and check:\n"
+                "1. Keep your ID proof, payment receipts (UPI/bank), and a signed copy of the agreement safe.\n"
+                "2. Ask to put verbal promises in writing—like deposit refund dates, notice periods, and repair rules.\n"
+                "3. Upload your paper to LEXORA to check hidden risks and missing protections before signing."
+            )
+
+        if language == "kn":
+            return (
+                "ನಿಮ್ಮ ದಾಖಲೆಯ ಬಗ್ಗೆ ಸರಳ ಉತ್ತರ ಪಡೆಯಲು, ದಯವಿಟ್ಟು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಅಥವಾ ಅಪ್‌ಲೋಡ್ ಪುಟದಿಂದ ಒಪ್ಪಂದವನ್ನು ತೆರೆಯಿರಿ. "
+                "ನಾನು ಅದರ ಅಪಾಯಗಳು, ಪಾವತಿ ನಿಯಮಗಳು ಮತ್ತು ಮುಂದಿನ ಹಂತಗಳನ್ನು ಸುಲಭ ಕನ್ನಡದಲ್ಲಿ ವಿವರಿಸುತ್ತೇನೆ."
+            )
+        if language == "hi":
+            return (
+                "आसान भाषा में पूरा जवाब पाने के लिए डैशबोर्ड या अपलोड पेज से अपना दस्तावेज़ खोलें। "
+                "मैं उसके जोखिम, भुगतान नियम और आगे क्या करना है—सब कुछ सरल हिन्दी में समझा दूँगा।"
+            )
+        return (
+            "Open or upload any contract from your Dashboard, and I can explain what it means, "
+            "what hidden traps to watch out for, and what simple steps you should take next."
+        )
+
+    @staticmethod
     def synthesize_grounded_answer(
         chunks: List[Dict[str, Any]],
         query: str,
-        language: str = "en"
+        language: str = "en",
+        analysis_context: Dict[str, Any] = None,
     ) -> Tuple[str, List[Dict[str, Any]]]:
         """
-        Synthesizes an answer grounded exclusively in the retrieved chunks.
-        Never fabricates clauses or legal citations.
-        Returns (answer_text, citations_list).
+        Synthesizes an answer grounded exclusively in the retrieved chunks and optional audit findings.
+        Classifies intent first so casual greetings never trigger missing-clause responses.
         """
+        intent = RAGEngine.detect_query_intent(query)
+        if intent == "casual":
+            return RAGEngine.casual_reply(query, language=language, has_document=bool(chunks)), []
+
+        if intent == "document_details":
+            return RAGEngine.format_document_details(analysis_context, chunks, language=language), []
+
+        if RAGEngine._is_next_steps_query(query) and analysis_context:
+            risks = analysis_context.get("risks") or []
+            missing = analysis_context.get("missing_clauses") or []
+            top_risk = risks[0].get("clause_reference") if risks else None
+            top_missing = missing[0].get("clause_name") if missing else None
+
+            if language == "kn":
+                steps = ["1. ಸಹಿ ಮಾಡುವ ಮೊದಲು ಒಪ್ಪಂದದ ಸಂಪೂರ್ಣ ಪ್ರತಿ ಮತ್ತು ಪಾವತಿ ರಶೀದಿಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ."]
+                if top_risk:
+                    steps.append(f"2. '{top_risk}' ಷರತ್ತನ್ನು ಸರಳ ಮತ್ತು ನ್ಯಾಯಯುತವಾಗಿ ಬದಲಾಯಿಸಲು ಕೇಳಿ.")
+                if top_missing:
+                    steps.append(f"3. ದಾಖಲೆಯಲ್ಲಿಲ್ಲದ '{top_missing}' ರಕ್ಷಣಾ ನಿಯಮವನ್ನು ಸೇರಿಸಲು ಕೇಳಿ.")
+                steps.append("4. ಅಂತಿಮ ಸಹಿ ಮಾಡುವ ಮೊದಲು ವಕೀಲರಿಂದ ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ.")
+                return "\n".join(steps), []
+            if language == "hi":
+                steps = ["1. साइन करने से पहले समझौते की पूरी कॉपी और पेमेंट रसीद सुरक्षित रखें।"]
+                if top_risk:
+                    steps.append(f"2. '{top_risk}' वाली शर्त को आसान और बराबरी का बनाने को कहें।")
+                if top_missing:
+                    steps.append(f"3. गायब सुरक्षा नियम '{top_missing}' को इसमें जोड़ने का अनुरोध करें।")
+                steps.append("4. पक्का साइन करने से पहले एक बार वकील को जरूर दिखाएँ।")
+                return "\n".join(steps), []
+
+            steps = ["Here is what you should do and prepare next:"]
+            steps.append("1. Keep ID proof, payment records, and a signed copy of this paper.")
+            if top_risk:
+                steps.append(f"2. Ask to soften or fix the risky part in '{top_risk}' before signing.")
+            if top_missing:
+                steps.append(f"3. Request adding the missing protection '{top_missing}' in writing.")
+            steps.append("4. Have a local lawyer glance over the final copy before you sign.")
+            return "\n".join(steps), []
+
         query_tokens = RAGEngine._expand_query_tokens(query)
         scored = RAGEngine._score_chunks(chunks, query)
         relevant = [item[1] for item in scored[:3]]
@@ -342,23 +552,23 @@ class RAGEngine:
             })
 
         if not citations or top_score <= 0.0:
+            if RAGEngine._is_next_steps_query(query):
+                return RAGEngine.general_guidance_fallback(query, language=language), []
             if language == "kn":
                 answer = (
-                    "ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ನೇರವಾಗಿ ಹೊಂದಿಕೆಯಾಗುವ ನಿರ್ದಿಷ್ಟ ಷರತ್ತು ಈ ದಾಖಲೆಯಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ.\n\n"
-                    "ಒಂದು ವೇಳೆ ಈ ರಕ್ಷಣಾ ನಿಯಮ ದಾಖಲೆಯಿಂದ ಬಿಟ್ಟುಹೋಗಿದ್ದರೆ, ದಯವಿಟ್ಟು 'ಕಾಣೆಯಾದವು' (Missing Clauses) ಟ್ಯಾಬ್ ಪರಿಶೀಲಿಸಿ.\n\n"
-                    "(ಗಮನಿಸಿ: ಇದು ಕೇವಲ ಶೈಕ್ಷಣಿಕ ಮಾಹಿತಿಯಾಗಿದ್ದು, ವಕೀಲರ ಅಧಿಕೃತ ಸಲಹೆಗೆ ಬದಲಿಯಲ್ಲ.)"
+                    "ಈ ಪ್ರಶ್ನೆಗೆ ನೇರವಾದ ಷರತ್ತು ದಾಖಲೆಯಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ.\n\n"
+                    "ಒಂದು ವೇಳೆ ಈ ರಕ್ಷಣಾ ನಿಯಮ ದಾಖಲೆಯಲ್ಲಿ ಬಿಟ್ಟುಹೋಗಿದ್ದರೆ, ದಯವಿಟ್ಟು 'ಕಾಣೆಯಾದವು' (Missing) ಟ್ಯಾಬ್ ನೋಡಿ."
                 )
             elif language == "hi":
                 answer = (
-                    "आपके प्रश्न से सीधे मेल खाने वाला कोई विशिष्ट खंड इस दस्तावेज़ में नहीं मिला।\n\n"
-                    "यदि यह सुरक्षात्मक शर्त अनुबंध से गायब है, तो कृपया 'लापता खंड' (Missing Clauses) टैब देखें।\n\n"
-                    "(सूचना: यह केवल शैक्षिक मार्गदर्शन है, किसी पेशेवर वकील की कानूनी सलाह का विकल्प नहीं है।)"
+                    "इस सवाल से जुड़ा सीधा नियम दस्तावेज़ में नहीं मिला।\n\n"
+                    "हो सकता है यह सुरक्षा नियम इसमें लिखा ही न हो — कृपया 'लापता खंड' (Missing) टैब देखें।"
                 )
             else:
                 answer = (
-                    "No direct clause matching that question was found in the uploaded document text.\n\n"
-                    "If you are looking for a protective safeguard (such as a refund timeline or cure period) that the contract omitted, check the **Missing** tab.\n\n"
-                    "*Legal Safety Note: LEXORA provides citizen educational information and does not establish formal legal validity or substitute for qualified legal counsel.*"
+                    "I could not find an exact line about that in this paper.\n\n"
+                    "It might be left out of the contract—check the Missing tab to see what protections are absent, "
+                    "or ask me what you should prepare before signing."
                 )
             return answer, citations
 
@@ -368,35 +578,32 @@ class RAGEngine:
         if len(excerpts) > 1 and excerpts[1][3] >= 6.0 and excerpts[1][1] != primary_heading:
             sec_page, sec_heading, sec_excerpt, _ = excerpts[1]
             if language == "kn":
-                secondary_note = f"\n\nಸಂಬಂಧಿತ ವಿಭಾಗ ({sec_heading}, ಪುಟ {sec_page}): \"{sec_excerpt[:160]}\""
+                secondary_note = f"\n\nಇನ್ನೊಂದು ಸಂಬಂಧಿತ ಭಾಗ (ಪುಟ {sec_page}, {sec_heading}): \"{sec_excerpt[:150]}\""
             elif language == "hi":
-                secondary_note = f"\n\nसंबंधित खंड ({sec_heading}, पृष्ठ {sec_page}): \"{sec_excerpt[:160]}\""
+                secondary_note = f"\n\nदूसरा संबंधित हिस्सा (पृष्ठ {sec_page}, {sec_heading}): \"{sec_excerpt[:150]}\""
             else:
-                secondary_note = f"\n\nRelated Clause ({sec_heading}, Page {sec_page}): \"{sec_excerpt[:180]}\""
+                secondary_note = f"\n\nAlso check {sec_heading} (Page {sec_page}): \"{sec_excerpt[:160]}\""
 
-        # Build grounded response by language (Kannada & Hindi lead with native explanation first)
+        # Build simple everyday response by language
         if language == "kn":
-            intro = f"ದಾಖಲೆಯ ವಿವರಣೆ (ಪುಟ {primary_page} • {primary_heading}):\n\n"
+            intro = f"ಸರಳ ವಿವರಣೆ (ಪುಟ {primary_page} • {primary_heading}):\n\n"
             body = (
                 f"{native_summary}\n\n"
                 f"{takeaway}\n\n"
-                f"ಮೂಲ ದಾಖಲೆಯ ಸಾಕ್ಷ್ಯ: \"{primary_excerpt}\"{secondary_note}"
+                f"ದಾಖಲೆಯಲ್ಲಿರುವ ಸಾಲು: \"{primary_excerpt}\"{secondary_note}"
             )
-            disclaimer = "\n\n(ಗಮನಿಸಿ: ಇದು ಕೇವಲ ಶೈಕ್ಷಣಿಕ ಮಾಹಿತಿಯಾಗಿದ್ದು, ವಕೀಲರ ಅಧಿಕೃತ ಸಲಹೆಗೆ ಬದಲಿಯಲ್ಲ.)"
-            answer = intro + body + disclaimer
+            answer = intro + body
         elif language == "hi":
-            intro = f"दस्तावेज़ का विश्लेषण (पृष्ठ {primary_page} • {primary_heading}):\n\n"
+            intro = f"आसान भाषा में मतलब (पृष्ठ {primary_page} • {primary_heading}):\n\n"
             body = (
                 f"{native_summary}\n\n"
                 f"{takeaway}\n\n"
-                f"मूल अनुबंध प्रमाण: \"{primary_excerpt}\"{secondary_note}"
+                f"दस्तावेज़ की लाइन: \"{primary_excerpt}\"{secondary_note}"
             )
-            disclaimer = "\n\n(सूचना: यह केवल शैक्षिक मार्गदर्शन है, किसी पेशेवर वकील की कानूनी सलाह का विकल्प नहीं है।)"
-            answer = intro + body + disclaimer
+            answer = intro + body
         else:
-            intro = f"In **{primary_heading}** (Page {primary_page}), the contract states:\n\n"
+            intro = f"In simple words (**{primary_heading}**, Page {primary_page}):\n\n"
             body = f"> \"{primary_excerpt}\"\n\n{takeaway}{secondary_note}"
-            disclaimer = "\n\n*Legal Safety Note: LEXORA provides citizen educational information and does not establish formal legal validity or substitute for qualified legal counsel.*"
-            answer = intro + body + disclaimer
+            answer = intro + body
 
         return answer, citations

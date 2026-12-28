@@ -17,12 +17,20 @@ import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
-import { DocumentItem } from '@/lib/types';
+import { DocumentItem, UserSessionItem } from '@/lib/types';
 import { 
   FileText, Upload, Plus, Trash2, ArrowRight, 
   AlertTriangle, ShieldCheck, Clock, Sparkles, 
-  ExternalLink, Download, Search, CheckCircle2
+  ExternalLink, Download, Search, CheckCircle2, KeyRound, LogOut
 } from 'lucide-react';
+
+function formatUtcTimestamp(iso?: string | null, timeOnly = false): string {
+  if (!iso) return '';
+  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? iso : `${iso}Z`;
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return iso;
+  return timeOnly ? d.toLocaleTimeString() : d.toLocaleString();
+}
 
 export default function DashboardPage() {
   return (
@@ -34,10 +42,11 @@ export default function DashboardPage() {
 
 function DashboardContent() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, logoutAll } = useAuth();
   const { language, t } = useLanguage();
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -46,8 +55,9 @@ function DashboardContent() {
   const loadDocs = async () => {
     try {
       setLoading(true);
-      const docs = await api.listDocuments();
+      const [docs, sessionList] = await Promise.all([api.listDocuments(), api.listSessions()]);
       setDocuments(docs);
+      setSessions(sessionList);
     } catch (e) {
       console.error('Failed to fetch documents', e);
     } finally {
@@ -334,6 +344,68 @@ function DashboardContent() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Collected Login Sessions Audit Card */}
+      <div className="bg-[#FAF6F0] border border-[#D8D0C3] rounded-lg shadow-paper-sm overflow-hidden">
+        <div className="p-4 border-b border-[#D8D0C3] bg-[#FBF8F3] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <h2 className="font-serif text-lg font-bold text-[#173D32] flex items-center space-x-2">
+              <KeyRound className="w-4 h-4 text-[#B77B50]" />
+              <span>Collected Login Sessions ({sessions.length})</span>
+            </h2>
+            <p className="text-[11px] text-[#77766E]">
+              Every sign-in is logged to SQLite. Exiting the website or restarting the local server ends active sessions.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              logoutAll();
+              router.push('/auth');
+            }}
+            className="px-3 py-1.5 bg-[#FDF1F1] hover:bg-[#F9DFDF] text-[#992E2E] border border-[#E8B2B2] rounded text-xs font-semibold flex items-center space-x-1.5"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>End All Sessions & Sign Out</span>
+          </button>
+        </div>
+
+        <div className="divide-y divide-[#D8D0C3]/70">
+          {sessions.length === 0 ? (
+            <div className="p-5 text-xs text-[#77766E]">No login sessions recorded yet.</div>
+          ) : (
+            sessions.slice(0, 8).map((sess) => {
+              const ended = Boolean(sess.revoked_at);
+              return (
+                <div key={sess.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center space-x-2.5">
+                    <span className="uppercase font-bold text-[10px] px-2 py-0.5 rounded bg-[#EAE1D1] text-[#173D32] border border-[#D8D0C3]">
+                      {sess.login_method}
+                    </span>
+                    <span className="text-[#252B29] font-medium">
+                      Signed in: {formatUtcTimestamp(sess.created_at)}
+                    </span>
+                    {sess.ip_address && (
+                      <span className="text-[11px] font-mono text-[#77766E]">• {sess.ip_address}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    {ended ? (
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-[#FAF6F0] text-[#77766E] border border-[#D8D0C3]">
+                        Ended {sess.revoked_at ? formatUtcTimestamp(sess.revoked_at, true) : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-[#EEF7F2] text-[#1E5E45] border border-[#A3D4BE]">
+                        Active Session
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );

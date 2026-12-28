@@ -12,6 +12,7 @@ Used by: Mounted in `main.py`; called by `frontend/src/lib/api.ts` (`AuthPage`, 
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.core.config import settings
@@ -23,7 +24,14 @@ from app.core.security import (
     verify_password,
 )
 from app.models.user import User, UserSession
-from app.schemas.auth import Token, UserLogin, UserRegister, UserResponse, UserSessionResponse
+from app.schemas.auth import (
+    GoogleAuthRequest,
+    Token,
+    UserLogin,
+    UserRegister,
+    UserResponse,
+    UserSessionResponse,
+)
 from app.api.deps import get_current_user, oauth2_scheme
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -125,6 +133,78 @@ def login(user_in: UserLogin, request: Request, db: Session = Depends(get_db)):
     return _issue_session_token(user=user, login_method="password", request=request, db=db)
 
 
+@router.get("/config")
+def get_auth_config():
+    """Returns whether Google Sign-In OAuth is configured on this server."""
+    client_id = settings.GOOGLE_CLIENT_ID.strip()
+    return {
+        "google_enabled": bool(client_id),
+        "google_client_id": client_id,
+    }
+
+
+@router.post("/google", response_model=Token)
+async def google_login(
+    payload: GoogleAuthRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """
+    Verifies a Google Identity Services ID token against Google's tokeninfo endpoint,
+    creates or loads the matching Google user, and records a `google` UserSession.
+    """
+    configured_client_id = settings.GOOGLE_CLIENT_ID.strip()
+    if not configured_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured. Add GOOGLE_CLIENT_ID to .env.",
+        )
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": payload.credential},
+        )
+
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired Google credential.",
+        )
+
+    info = resp.json()
+    if info.get("aud") != configured_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google token audience mismatch.",
+        )
+    if str(info.get("email_verified", "")).lower() != "true" or not info.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google email is not verified.",
+        )
+
+    normalized_email = str(info["email"]).strip().lower()
+    full_name = (info.get("name") or normalized_email.split("@")[0]).strip()
+
+    user = db.query(User).filter(User.email == normalized_email).first()
+    if not user:
+        user = User(
+            email=normalized_email,
+            hashed_password=get_password_hash(uuid.uuid4().hex),
+            full_name=full_name,
+            account_type="google",
+            is_active=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    elif not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is inactive.")
+
+    return _issue_session_token(user=user, login_method="google", request=request, db=db)
+
+
 @router.post("/demo-login", response_model=Token)
 def demo_login(request: Request, db: Session = Depends(get_db)):
     """Signs into the seeded Demo Account (`citizen@lexora.legal`) when explicitly clicked on `/auth`."""
@@ -163,6 +243,24 @@ def logout(
             session.revoked_at = datetime.now(timezone.utc)
             db.commit()
     return {"message": "Signed out successfully."}
+
+
+@router.post("/logout-all")
+def logout_all_sessions(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revokes all active login sessions for the authenticated user."""
+    now = datetime.now(timezone.utc)
+    active_sessions = (
+        db.query(UserSession)
+        .filter(UserSession.user_id == current_user.id, UserSession.revoked_at.is_(None))
+        .all()
+    )
+    for sess in active_sessions:
+        sess.revoked_at = now
+    db.commit()
+    return {"message": f"Ended {len(active_sessions)} active session(s).", "ended_count": len(active_sessions)}
 
 
 @router.get("/sessions", response_model=List[UserSessionResponse])

@@ -18,6 +18,19 @@ export interface VoiceProviderStatus {
   murf_enabled: boolean;
   stt_provider: 'deepgram' | 'browser';
   tts_provider: 'murf' | 'browser';
+  murf_model?: string;
+  murf_voices?: string[];
+}
+
+export function getPreferredMurfVoice(): string {
+  if (typeof window === 'undefined') return 'Anisha';
+  return localStorage.getItem('lexora_murf_voice') || 'Anisha';
+}
+
+export function setPreferredMurfVoice(voiceId: string): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('lexora_murf_voice', voiceId);
+  }
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -68,7 +81,7 @@ let activeAudioUrl: string | null = null;
 
 function hasAuthToken(): boolean {
   if (typeof window === 'undefined') return false;
-  return Boolean(localStorage.getItem('lexora_token'));
+  return Boolean(sessionStorage.getItem('lexora_token'));
 }
 
 export async function refreshVoiceProviderStatus(): Promise<VoiceProviderStatus> {
@@ -225,8 +238,11 @@ export function pickBestVoice(language: Language): SpeechSynthesisVoice | null {
 function cleanupAudioElement(): void {
   if (activeAudioEl) {
     try {
+      activeAudioEl.onended = null;
+      activeAudioEl.onerror = null;
       activeAudioEl.pause();
-      activeAudioEl.src = '';
+      activeAudioEl.removeAttribute('src');
+      activeAudioEl.load();
     } catch {
       // Ignore cleanup errors
     }
@@ -258,6 +274,7 @@ export interface SpeakOptions {
   language: Language;
   rate?: number;
   pitch?: number;
+  voiceId?: string;
   onStart?: () => void;
   onEnd?: () => void;
   onError?: (err: string) => void;
@@ -354,7 +371,7 @@ function speakWithBrowserTts(spokenText: string, sessionId: number, options: Spe
  * with automatic fallback to browser SpeechSynthesis.
  */
 export function speakText(rawText: string, options: SpeakOptions): void {
-  const { language, rate = 1.0, onStart, onEnd } = options;
+  const { language, rate = 1.0, voiceId, onStart, onEnd } = options;
 
   stopSpeaking();
   const sessionId = activeSpeechSession;
@@ -372,22 +389,29 @@ export function speakText(rawText: string, options: SpeakOptions): void {
     if (status.murf_enabled && hasAuthToken()) {
       try {
         onStart?.();
-        const blob = await api.synthesizeSpeech(spokenText, language, rate);
+        const chosenVoice = voiceId || getPreferredMurfVoice();
+        const blob = await api.synthesizeSpeech(spokenText, language, rate, chosenVoice);
         if (sessionId !== activeSpeechSession) return;
 
         const objectUrl = URL.createObjectURL(blob);
         const audio = new Audio(objectUrl);
+        audio.playbackRate = rate;
         activeAudioEl = audio;
         activeAudioUrl = objectUrl;
 
+        let settled = false;
+
         audio.onended = () => {
-          if (sessionId !== activeSpeechSession) return;
+          if (settled || sessionId !== activeSpeechSession) return;
+          settled = true;
+          activeSpeechSession += 1;
           cleanupAudioElement();
           onEnd?.();
         };
 
         audio.onerror = () => {
-          if (sessionId !== activeSpeechSession) return;
+          if (settled || sessionId !== activeSpeechSession) return;
+          settled = true;
           cleanupAudioElement();
           speakWithBrowserTts(spokenText, sessionId, options);
         };

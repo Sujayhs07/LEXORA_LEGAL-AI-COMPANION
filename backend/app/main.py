@@ -9,10 +9,13 @@ Used by: Uvicorn (`uvicorn app.main:app`) and `TestClient(app)` in pytest.
 """
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.core.database import SessionLocal
 from app.core.init_db import init_db
+from app.models.user import UserSession
 from app.api import auth, documents, analysis, chat, reports, voice
 
 # Ensure database schema & seed data exist before handling requests
@@ -21,8 +24,17 @@ init_db()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Runs startup initialization (DB tables + demo account seed) before serving traffic."""
+    """Runs startup initialization and closes leftover active sessions from prior server runs."""
     init_db()
+    db = SessionLocal()
+    try:
+        now = datetime.now(timezone.utc)
+        db.query(UserSession).filter(UserSession.revoked_at.is_(None)).update(
+            {"revoked_at": now}, synchronize_session=False
+        )
+        db.commit()
+    finally:
+        db.close()
     yield
 
 

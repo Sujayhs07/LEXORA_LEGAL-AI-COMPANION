@@ -19,8 +19,10 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
+  googleLogin: (credential: string) => Promise<void>;
   demoLogin: () => Promise<void>;
   logout: () => void;
+  logoutAll: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,9 +34,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     const verifySession = async () => {
-      const token = localStorage.getItem('lexora_token');
+      // Clear any leftover localStorage session so closing the website always ends auth
+      localStorage.removeItem('lexora_token');
+      localStorage.removeItem('lexora_user');
+
+      const token = sessionStorage.getItem('lexora_token');
       if (!token) {
-        localStorage.removeItem('lexora_user');
+        sessionStorage.removeItem('lexora_user');
         if (active) setLoading(false);
         return;
       }
@@ -43,11 +49,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const verifiedUser = await api.getMe();
         if (active) {
           setUser(verifiedUser);
-          localStorage.setItem('lexora_user', JSON.stringify(verifiedUser));
+          sessionStorage.setItem('lexora_user', JSON.stringify(verifiedUser));
         }
       } catch {
-        localStorage.removeItem('lexora_token');
-        localStorage.removeItem('lexora_user');
+        sessionStorage.removeItem('lexora_token');
+        sessionStorage.removeItem('lexora_user');
         if (active) setUser(null);
       } finally {
         if (active) setLoading(false);
@@ -79,6 +85,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const googleLogin = async (credential: string) => {
+    const res = await api.googleLogin(credential);
+    setUser({
+      id: res.user_id,
+      email: res.email,
+      full_name: res.full_name,
+      account_type: res.account_type,
+    });
+  };
+
   const demoLogin = async () => {
     const res = await api.demoLogin();
     setUser(res.user);
@@ -89,8 +105,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
+  const logoutAll = () => {
+    void api.logoutAllSessions();
+    setUser(null);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, demoLogin, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, demoLogin, logout, logoutAll }}>
       {children}
     </AuthContext.Provider>
   );

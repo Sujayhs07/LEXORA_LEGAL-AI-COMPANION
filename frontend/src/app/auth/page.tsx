@@ -10,15 +10,16 @@
  * Used by: Navbar `Sign In` button, `RequireAuth` redirects, and Landing page CTAs.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
-import { Scale, LogIn, UserPlus, Sparkles, AlertCircle } from 'lucide-react';
+import { api } from '@/lib/api';
+import { Scale, LogIn, UserPlus, Sparkles, AlertCircle, ShieldCheck } from 'lucide-react';
 
 export default function AuthPage() {
   const router = useRouter();
-  const { user, loading, login, register, demoLogin } = useAuth();
+  const { user, loading, login, register, googleLogin, demoLogin } = useAuth();
   const { t } = useLanguage();
   
   const [isRegister, setIsRegister] = useState(false);
@@ -27,6 +28,11 @@ export default function AuthPage() {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleConfig, setGoogleConfig] = useState<{ google_enabled: boolean; google_client_id: string }>({
+    google_enabled: false,
+    google_client_id: '',
+  });
+  const googleButtonRef = useRef<HTMLDivElement>(null);
 
   const getRedirectTarget = () => {
     if (typeof window !== 'undefined') {
@@ -43,6 +49,66 @@ export default function AuthPage() {
       router.replace(getRedirectTarget());
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    api.getAuthConfig().then(setGoogleConfig).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!googleConfig.google_enabled || !googleConfig.google_client_id || !googleButtonRef.current) return;
+
+    const initGsi = () => {
+      const gsi = (window as unknown as {
+        google?: {
+          accounts: {
+            id: {
+              initialize: (opts: { client_id: string; callback: (resp: { credential?: string }) => void }) => void;
+              renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+            };
+          };
+        };
+      }).google;
+      if (!gsi || !googleButtonRef.current) return;
+
+      gsi.accounts.id.initialize({
+        client_id: googleConfig.google_client_id,
+        callback: async (resp: { credential?: string }) => {
+          if (!resp.credential) return;
+          setError(null);
+          setSubmitting(true);
+          try {
+            await googleLogin(resp.credential);
+            router.push(getRedirectTarget());
+          } catch (err: any) {
+            setError(err.message || 'Google Sign-In failed.');
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      googleButtonRef.current.innerHTML = '';
+      gsi.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 340,
+      });
+    };
+
+    const existing = window.document.getElementById('google-gsi-script');
+    if (existing) {
+      initGsi();
+      return;
+    }
+
+    const script = window.document.createElement('script');
+    script.id = 'google-gsi-script';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initGsi;
+    window.document.body.appendChild(script);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleConfig.google_enabled, googleConfig.google_client_id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +158,20 @@ export default function AuthPage() {
               : 'Choose Demo Account or Sign In Account to access your Dashboard'}
           </p>
         </div>
+
+        {/* Google Sign-In Section */}
+        {googleConfig.google_enabled ? (
+          <div className="bg-white border border-[#D8D0C3] rounded p-3 flex flex-col items-center space-y-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#173D32]">
+              Google Account Sign-In
+            </span>
+            <div ref={googleButtonRef} className="w-full flex justify-center" />
+          </div>
+        ) : (
+          <div className="bg-[#FAF6F0] border border-[#D8D0C3] rounded p-2.5 text-[11px] text-[#77766E] text-center">
+            Optional: Add <code className="font-mono text-[#173D32]">GOOGLE_CLIENT_ID</code> in <code className="font-mono text-[#173D32]">.env</code> for 1-click Google OAuth, or sign in with your Gmail address below.
+          </div>
+        )}
 
         {/* Explicit Demo Account Option */}
         <div className="bg-[#EAE1D1]/60 border border-[#B77B50]/30 rounded p-3 text-center space-y-2">
@@ -200,6 +280,12 @@ export default function AuthPage() {
               </button>
             </span>
           )}
+        </div>
+
+        {/* Exit-ends-session security notice */}
+        <div className="pt-2 border-t border-[#D8D0C3]/70 flex items-center justify-center space-x-1.5 text-[11px] text-[#77766E] text-center">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#315D49] shrink-0" />
+          <span>Closing this tab or restarting the server ends your login session automatically.</span>
         </div>
       </div>
     </div>

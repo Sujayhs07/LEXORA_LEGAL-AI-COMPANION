@@ -11,7 +11,7 @@ Used by: `main.py`, `database.py`, `security.py`, `ai_engine.py`, `extractor.py`
 import os
 import secrets
 from pathlib import Path
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Points to `backend/` regardless of the working directory Uvicorn is launched from
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = _load_or_create_secret_key()
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     ALGORITHM: str = "HS256"
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/lexora.db")
@@ -59,16 +60,16 @@ class Settings(BaseSettings):
     
     # AI & LLM
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    DEFAULT_LLM_MODEL: str = os.getenv("DEFAULT_LLM_MODEL", "gemini-2.5-flash")
+    DEFAULT_LLM_MODEL: str = os.getenv("DEFAULT_LLM_MODEL", "gemini-3-flash-preview")
 
     # Voice AI Providers (Optional: Deepgram STT + Murf AI TTS)
     DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
     DEEPGRAM_MODEL: str = os.getenv("DEEPGRAM_MODEL", "nova-3")
     MURF_API_KEY: str = os.getenv("MURF_API_KEY", "")
-    MURF_MODEL: str = os.getenv("MURF_MODEL", "")
-    MURF_VOICE_EN: str = os.getenv("MURF_VOICE_EN", "")
-    MURF_VOICE_HI: str = os.getenv("MURF_VOICE_HI", "")
-    MURF_VOICE_KN: str = os.getenv("MURF_VOICE_KN", "")
+    MURF_MODEL: str = os.getenv("MURF_MODEL", "Falcon")
+    MURF_VOICE_EN: str = os.getenv("MURF_VOICE_EN", "Anisha")
+    MURF_VOICE_HI: str = os.getenv("MURF_VOICE_HI", "Anisha")
+    MURF_VOICE_KN: str = os.getenv("MURF_VOICE_KN", "Nikhil")
     
     # Supported Languages
     SUPPORTED_LANGUAGES: list[str] = ["en", "kn", "hi"]
@@ -81,9 +82,10 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
     ]
 
-    class Config:
-        env_file = ".env"
-        extra = "allow"
+    model_config = SettingsConfigDict(
+        env_file=(str(BASE_DIR.parent / ".env"), ".env"),
+        extra="allow",
+    )
 
 settings = Settings()
 

@@ -832,9 +832,44 @@ const UI_TRANSLATIONS: Record<string, Record<Language, string>> = {
     hi: 'ऊपर बोलें या प्रश्न/कमांड टाइप करें...',
   },
   voiceCommandHint: {
-    en: 'Try saying: "Read summary", "Top risks", "Missing clauses", or "Open dashboard"',
-    kn: 'ಹೀಗೆ ಕೇಳಿ: "ಸಾರಾಂಶ ಓದಿ", "ಪ್ರಮುಖ ಅಪಾಯಗಳು", ಅಥವಾ "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ"',
-    hi: 'बोलकर देखें: "सारांश सुनाओ", "मुख्य जोखिम", "लापता खंड", या "डैशबोर्ड खोलो"',
+    en: 'Ask anything in plain words: "What should I do next?", "Read summary", or "Top risks"',
+    kn: 'ಸರಳವಾಗಿ ಕೇಳಿ: "ಮುಂದೆ ಏನು ಮಾಡಬೇಕು?", "ಸಾರಾಂಶ ಓದಿ", ಅಥವಾ "ಅಪಾಯಗಳು"',
+    hi: 'आसान शब्दों में पूछें: "आगे क्या करना है?", "सारांश सुनाओ", या "मुख्य जोखिम"',
+  },
+  voiceWhatNextBtn: {
+    en: 'What to do next?',
+    kn: 'ಮುಂದೆ ಏನು ಮಾಡಬೇಕು?',
+    hi: 'आगे क्या करना है?',
+  },
+  openPdfPreviewBtn: {
+    en: 'AI PDF Insertion Preview',
+    kn: 'AI PDF ಸೇರ್ಪಡೆ ಪೂರ್ವವೀಕ್ಷಣೆ',
+    hi: 'AI PDF सुधार पूर्वावलोकन',
+  },
+  pdfPreviewEyebrow: {
+    en: 'Structural Missing-Clause Map',
+    kn: 'ಕಾಣೆಯಾದ ಷರತ್ತು ಸೇರ್ಪಡೆ ನಕ್ಷೆ',
+    hi: 'गायब नियम जोड़ने का नक्शा',
+  },
+  pdfPreviewTitle: {
+    en: 'AI PDF Preview: What Is Missing & Where to Add It',
+    kn: 'AI PDF ಪೂರ್ವವೀಕ್ಷಣೆ: ಏನು ಕಾಣೆಯಾಗಿದೆ ಮತ್ತು ಎಲ್ಲಿ ಸೇರಿಸಬೇಕು',
+    hi: 'AI PDF पूर्वावलोकन: क्या गायब है और कहाँ जोड़ें',
+  },
+  pdfPreviewSubtitle: {
+    en: 'Structured page-by-page document layout showing original clauses alongside exact spots to insert missing safeguards.',
+    kn: 'ಮೂಲ ಷರತ್ತುಗಳ ಜೊತೆಗೆ ಕಾಣೆಯಾದ ರಕ್ಷಣಾ ನಿಯಮಗಳನ್ನು ಎಲ್ಲಿ ಸೇರಿಸಬೇಕು ಎಂಬುದನ್ನು ಪುಟವಾರು ತೋರಿಸುವ ರಚನಾತ್ಮಕ ಪೂರ್ವವೀಕ್ಷಣೆ.',
+    hi: 'मूल अनुबंध के पन्नों के साथ यह संरचनात्मक रूप दिखाता है कि गायब सुरक्षा नियम ठीक किस जगह जोड़े जाने चाहिए।',
+  },
+  pdfPreviewOutlineTitle: {
+    en: 'Insertion Outline (Click to Jump)',
+    kn: 'ಸೇರ್ಪಡೆ ಪಟ್ಟಿ (ಸ್ಥಳಕ್ಕೆ ಹೋಗಲು ಕ್ಲಿಕ್ ಮಾಡಿ)',
+    hi: 'जोड़ने की सूची (सीधे देखने के लिए क्लिक करें)',
+  },
+  pdfPreviewInsertLabel: {
+    en: '+ RECOMMENDED MISSING CLAUSE ADDITION',
+    kn: '+ ಇಲ್ಲಿ ಕಾಣೆಯಾದ ಷರತ್ತನ್ನು ಸೇರಿಸಿ',
+    hi: '+ यहाँ गायब सुरक्षा नियम जोड़ें',
   },
 };
 

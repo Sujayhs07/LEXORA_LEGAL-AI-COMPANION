@@ -19,7 +19,7 @@ import { api } from '@/lib/api';
 import { DocumentItem, AnalysisResult, MissingClauseFinding } from '@/lib/types';
 import { 
   CheckCircle2, AlertCircle, ArrowLeft, Download, 
-  Layers, Copy, Check, ExternalLink, ShieldCheck
+  Layers, Copy, Check, ExternalLink, ShieldCheck, FilePlus2
 } from 'lucide-react';
 
 export default function MissingClausesPage() {
@@ -134,6 +134,14 @@ function MissingClausesContent() {
               हिन्दी
             </button>
           </div>
+
+          <Link
+            href={`/pdf-preview/${documentId}`}
+            className="px-3 py-1.5 bg-[#FAF6F0] hover:bg-[#FFFFFF] text-[#173D32] border border-[#B77B50] rounded text-xs font-semibold flex items-center space-x-1"
+          >
+            <FilePlus2 className="w-3.5 h-3.5 text-[#B77B50]" />
+            <span>{t('openPdfPreviewBtn')}</span>
+          </Link>
 
           <button
             type="button"

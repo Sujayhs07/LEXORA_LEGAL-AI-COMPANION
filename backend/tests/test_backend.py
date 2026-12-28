@@ -227,6 +227,8 @@ def test_voice_status_and_text_cleanup():
     assert "murf_enabled" in body
     assert body["stt_provider"] in ("deepgram", "browser")
     assert body["tts_provider"] in ("murf", "browser")
+    assert body["murf_model"] == "Falcon"
+    assert body["murf_voices"] == ["Anisha", "Nikhil"]
 
     cleaned_kn = VoiceService.clean_text_for_tts("**ಸಾರಾಂಶ**: INR 50,000/- ಠೇವಣಿ", "kn")
     assert "**" not in cleaned_kn
@@ -235,3 +237,78 @@ def test_voice_status_and_text_cleanup():
     # Unauthenticated TTS request must be rejected with 401
     unauth_tts = client.post("/api/v1/voice/tts", json={"text": "Hello", "language": "en"})
     assert unauth_tts.status_code == 401
+
+
+def test_simple_next_steps_and_voice_assistant_auth():
+    from app.services.rag import RAGEngine
+
+    reply_en = RAGEngine.general_guidance_fallback("what I have to make later?", language="en")
+    assert "1." in reply_en
+    assert "receipt" in reply_en.lower() or "agreement" in reply_en.lower()
+
+    # Unauthenticated voice assistant call must be rejected
+    unauth_asst = client.post("/api/v1/voice/assistant", json={"message": "what next?", "language": "en"})
+    assert unauth_asst.status_code == 401
+
+
+def test_casual_greeting_document_details_and_pdf_preview():
+    from app.services.rag import RAGEngine
+
+    # Casual greetings must never say "missing" or "not found"
+    for casual in ("hi", "hello", "hey there", "thanks"):
+        ans, cites = RAGEngine.synthesize_grounded_answer(
+            [{"page_number": 1, "clause_heading": "Term", "content": "Rent is Rs 25000."}],
+            casual,
+            language="en",
+        )
+        assert cites == []
+        assert "missing" not in ans.lower()
+        assert "could not find" not in ans.lower()
+
+    # Document details query returns structured breakdown
+    details_ans, _ = RAGEngine.synthesize_grounded_answer(
+        [{"page_number": 1, "clause_heading": "Rent & Deposit", "content": "Rent is Rs 25000."}],
+        "What are in the document details?",
+        language="en",
+        analysis_context={"title": "Lease", "category": "Rental", "overall_risk_level": "High", "risks": [{}], "missing_clauses": [{}]},
+    )
+    assert "Document Details" in details_ans
+    assert "Lease" in details_ans
+
+    # Structural PDF missing-clause preview endpoint
+    tok = client.post("/api/v1/auth/demo-login").json()["access_token"]
+    hdr = {"Authorization": f"Bearer {tok}"}
+    doc_id = client.post("/api/v1/documents/load-sample/1", headers=hdr).json()["id"]
+
+    preview_resp = client.get(f"/api/v1/analysis/{doc_id}/pdf-preview", headers=hdr)
+    assert preview_resp.status_code == 200
+    preview = preview_resp.json()
+    assert preview["document_id"] == doc_id
+    assert preview["total_missing_additions"] >= 1
+    assert len(preview["pages"]) >= 1
+    assert len(preview["insertion_outline"]) == preview["total_missing_additions"]
+    first_ins = preview["insertion_outline"][0]
+    assert first_ins["insert_position_label"].startswith("Add after")
+    assert first_ins["recommended_standard_language"]
+
+    client.delete(f"/api/v1/documents/{doc_id}", headers=hdr)
+
+
+def test_auth_config_and_logout_all():
+    cfg = client.get("/api/v1/auth/config")
+    assert cfg.status_code == 200
+    assert "google_enabled" in cfg.json()
+
+    tok = client.post("/api/v1/auth/demo-login").json()["access_token"]
+    hdr = {"Authorization": f"Bearer {tok}"}
+
+    sessions_before = client.get("/api/v1/auth/sessions", headers=hdr)
+    assert sessions_before.status_code == 200
+    assert len(sessions_before.json()) >= 1
+
+    logout_all = client.post("/api/v1/auth/logout-all", headers=hdr)
+    assert logout_all.status_code == 200
+
+    # Token must now be rejected after logout-all
+    after = client.get("/api/v1/auth/me", headers=hdr)
+    assert after.status_code == 401

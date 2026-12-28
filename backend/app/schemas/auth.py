@@ -8,7 +8,7 @@ Used by: `app/api/auth.py`.
 """
 
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 
 
@@ -21,6 +21,10 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str
 
 
 class Token(BaseModel):
@@ -39,17 +43,16 @@ class UserResponse(BaseModel):
     account_type: str = "standard"
     last_login_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserSessionResponse(BaseModel):
     id: int
     login_method: str
     ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
     created_at: datetime
     expires_at: datetime
     revoked_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

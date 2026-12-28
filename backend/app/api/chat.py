@@ -58,7 +58,7 @@ async def send_chat_message(
     db.add(user_msg)
     db.commit()
 
-    # Prepare chunks
+    # Prepare chunks + optional document audit context so AI can answer practical next-step questions
     chunks_data = [
         {
             "page_number": c.page_number,
@@ -68,12 +68,38 @@ async def send_chat_message(
         for c in doc.chunks
     ]
 
+    analysis_context = None
+    if doc.analysis or doc.risks or doc.missing_clauses:
+        analysis_context = {
+            "title": doc.title,
+            "category": doc.category,
+            "overall_risk_level": doc.analysis.overall_risk_level if doc.analysis else "Unknown",
+            "summary_en": doc.analysis.summary_en if doc.analysis else "",
+            "risks": [
+                {
+                    "severity": r.severity,
+                    "clause_reference": r.clause_reference,
+                    "explanation_en": r.explanation_en,
+                }
+                for r in (doc.risks or [])
+            ],
+            "missing_clauses": [
+                {
+                    "clause_name": mc.clause_name,
+                    "importance_level": mc.importance_level,
+                    "why_it_matters_en": mc.why_it_matters_en,
+                }
+                for mc in (doc.missing_clauses or [])
+            ],
+        }
+
     # Retrieve answer + citations via AIEngine
     answer, citations = await AIEngine.chat_rag(
         chunks=chunks_data,
         query=payload.message,
         history=history_data,
-        language=payload.language or "en"
+        language=payload.language or "en",
+        analysis_context=analysis_context,
     )
 
     # Record assistant message

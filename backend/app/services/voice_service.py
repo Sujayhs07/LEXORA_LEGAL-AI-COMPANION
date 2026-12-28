@@ -1,12 +1,12 @@
 """
-Voice AI Provider Service (Deepgram Nova-3 STT + Murf AI TTS).
+Voice AI Provider Service (Deepgram Nova-3 STT + Murf AI Falcon TTS).
 
 What: Server-side proxy client for Deepgram Speech-to-Text (`/v1/listen`) and
-      Murf AI Text-to-Speech (`/v1/speech/voices`, `/v1/speech/generate`) across
-      English (`en`), Kannada (`kn`), and Hindi (`hi`).
-Why: Keeps third-party API keys strictly on the backend, provides cross-browser
-     neural STT/TTS (including Firefox/Safari), and supports seamless fallback to
-     browser Web Speech when API keys are omitted.
+      Murf AI Falcon streaming Text-to-Speech (`https://global.api.murf.ai/v1/speech/stream`)
+      using MultiNative Indic voices (`Anisha` and `Nikhil`) across English (`en-IN`),
+      Kannada (`kn-IN`), and Hindi (`hi-IN`).
+Why: Keeps third-party API keys strictly on the backend, delivers sub-second neural
+     Indian speech across all browsers, and falls back gracefully if keys are unset.
 Used by: `app/api/voice.py` and `tests/test_backend.py`.
 """
 
@@ -24,15 +24,17 @@ LOCALE_MAP: Dict[str, str] = {
     "hi": "hi-IN",
 }
 
+FALCON_VOICES: List[str] = ["Anisha", "Nikhil"]
+
 
 class VoiceService:
-    """Async adapter for Deepgram STT and Murf AI TTS."""
+    """Async adapter for Deepgram STT and Murf AI Falcon TTS."""
 
     _cached_voices: Optional[List[Dict[str, Any]]] = None
 
     @staticmethod
     def get_status() -> Dict[str, Any]:
-        """Reports configured voice providers without exposing secret keys."""
+        """Reports configured voice providers and active Murf Falcon voices without exposing keys."""
         deepgram_enabled = bool(settings.DEEPGRAM_API_KEY.strip())
         murf_enabled = bool(settings.MURF_API_KEY.strip())
         return {
@@ -41,6 +43,13 @@ class VoiceService:
             "stt_provider": "deepgram" if deepgram_enabled else "browser",
             "tts_provider": "murf" if murf_enabled else "browser",
             "deepgram_model": settings.DEEPGRAM_MODEL,
+            "murf_model": settings.MURF_MODEL or "Falcon",
+            "murf_voices": FALCON_VOICES,
+            "default_voices": {
+                "en": settings.MURF_VOICE_EN.strip() or "Anisha",
+                "hi": settings.MURF_VOICE_HI.strip() or "Anisha",
+                "kn": settings.MURF_VOICE_KN.strip() or "Nikhil",
+            },
         }
 
     @staticmethod
@@ -160,41 +169,95 @@ class VoiceService:
         return []
 
     @classmethod
-    async def resolve_voice(cls, language: str, api_key: str) -> Tuple[str, str]:
-        """Selects the best Murf voiceId + target locale for English, Kannada, or Hindi."""
+    async def resolve_voice(
+        cls,
+        language: str,
+        api_key: str,
+        requested_voice_id: Optional[str] = None,
+    ) -> Tuple[str, str]:
+        """Selects the Murf voiceId (`Anisha`, `Nikhil`, etc.) and locale for EN/KN/HI."""
         lang = language if language in LOCALE_MAP else "en"
         target_locale = LOCALE_MAP[lang]
 
+        if requested_voice_id and requested_voice_id.strip():
+            return requested_voice_id.strip(), target_locale
+
         override_map = {
-            "en": settings.MURF_VOICE_EN.strip(),
-            "hi": settings.MURF_VOICE_HI.strip(),
-            "kn": settings.MURF_VOICE_KN.strip(),
+            "en": settings.MURF_VOICE_EN.strip() or "Anisha",
+            "hi": settings.MURF_VOICE_HI.strip() or "Anisha",
+            "kn": settings.MURF_VOICE_KN.strip() or "Nikhil",
         }
         if override_map.get(lang):
             return override_map[lang], target_locale
 
         voices = await cls._fetch_murf_voices(api_key)
-
-        # 1. Exact native locale match (e.g., kn-IN, hi-IN, en-IN)
         for v in voices:
             if str(v.get("locale", "")).lower() == target_locale.lower() and v.get("voiceId"):
                 return str(v["voiceId"]), target_locale
+        return "Anisha", target_locale
 
-        # 2. Multi-native supportedLocales match
-        for v in voices:
-            supported = v.get("supportedLocales") or {}
-            if isinstance(supported, dict) and target_locale in supported and v.get("voiceId"):
-                return str(v["voiceId"]), target_locale
+    @classmethod
+    async def _synthesize_falcon_stream(
+        cls,
+        client: httpx.AsyncClient,
+        api_key: str,
+        clean_text: str,
+        voice_id: str,
+        target_locale: str,
+        model_name: str,
+    ) -> Optional[bytes]:
+        """Calls Murf Falcon HTTP streaming endpoint (`/v1/speech/stream`) for low-latency MP3 audio."""
+        headers = {
+            "api-key": api_key,
+            "Content-Type": "application/json",
+        }
 
-        # 3. Language-prefix match (e.g., en-US fallback)
-        for v in voices:
-            if str(v.get("locale", "")).lower().startswith(lang) and v.get("voiceId"):
-                return str(v["voiceId"]), target_locale
+        # Try Murf Playground exact casing first, then uppercase/versioned fallback
+        candidate_models = list(dict.fromkeys([model_name, "Falcon", "FALCON", "falcon-2.1"]))
+        last_resp = None
 
-        # 4. Safe fallback voice identifier if voice discovery returned empty
-        if voices and voices[0].get("voiceId"):
-            return str(voices[0]["voiceId"]), target_locale
-        return "en-IN-aarav", target_locale
+        for m in candidate_models:
+            payload = {
+                "text": clean_text,
+                "voiceId": voice_id,
+                "model": m,
+                "locale": target_locale,
+                "multiNativeLocale": target_locale,
+                "format": "MP3",
+            }
+            resp = await client.post(
+                "https://global.api.murf.ai/v1/speech/stream",
+                headers=headers,
+                json=payload,
+            )
+            last_resp = resp
+            if resp.status_code == 200 and resp.content:
+                return resp.content
+
+            # Retry without multiNativeLocale if endpoint rejects the redundant field
+            if resp.status_code == 400:
+                compact_payload = {
+                    "text": clean_text,
+                    "voiceId": voice_id,
+                    "model": m,
+                    "locale": target_locale,
+                    "format": "MP3",
+                }
+                resp2 = await client.post(
+                    "https://global.api.murf.ai/v1/speech/stream",
+                    headers=headers,
+                    json=compact_payload,
+                )
+                last_resp = resp2
+                if resp2.status_code == 200 and resp2.content:
+                    return resp2.content
+
+        if last_resp is not None and last_resp.status_code >= 400:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Murf Falcon TTS failed ({last_resp.status_code}): {last_resp.text[:240]}",
+            )
+        return None
 
     @classmethod
     async def synthesize_speech(
@@ -202,8 +265,9 @@ class VoiceService:
         text: str,
         language: str = "en",
         rate: float = 1.0,
+        voice_id: Optional[str] = None,
     ) -> Tuple[bytes, str]:
-        """Synthesizes clean MP3 audio via Murf AI (`/v1/speech/generate`) and returns (bytes, voice_id)."""
+        """Synthesizes clean MP3 audio via Murf Falcon (or Gen2/Gen3 fallback) and returns (bytes, voice_id)."""
         api_key = settings.MURF_API_KEY.strip()
         if not api_key:
             raise HTTPException(status_code=503, detail="Murf AI TTS is not configured.")
@@ -212,20 +276,34 @@ class VoiceService:
         if not clean_text:
             raise HTTPException(status_code=400, detail="No speakable text provided.")
 
-        voice_id, target_locale = await cls.resolve_voice(language, api_key)
-        murf_rate = max(-50, min(50, int(round((rate - 1.0) * 100))))
-
-        payload: Dict[str, Any] = {
-            "text": clean_text,
-            "voiceId": voice_id,
-            "format": "MP3",
-            "rate": murf_rate,
-            "multiNativeLocale": target_locale,
-        }
-        if settings.MURF_MODEL.strip():
-            payload["modelVersion"] = settings.MURF_MODEL.strip()
+        resolved_voice, target_locale = await cls.resolve_voice(language, api_key, voice_id)
+        model_name = (settings.MURF_MODEL or "Falcon").strip()
 
         async with httpx.AsyncClient(timeout=30.0) as client:
+            if "falcon" in model_name.lower():
+                audio_bytes = await cls._synthesize_falcon_stream(
+                    client=client,
+                    api_key=api_key,
+                    clean_text=clean_text,
+                    voice_id=resolved_voice,
+                    target_locale=target_locale,
+                    model_name=model_name,
+                )
+                if audio_bytes:
+                    return audio_bytes, resolved_voice
+
+            # Standard /v1/speech/generate fallback for non-Falcon models
+            murf_rate = max(-50, min(50, int(round((rate - 1.0) * 100))))
+            payload: Dict[str, Any] = {
+                "text": clean_text,
+                "voiceId": resolved_voice,
+                "format": "MP3",
+                "rate": murf_rate,
+                "multiNativeLocale": target_locale,
+            }
+            if model_name and "falcon" not in model_name.lower():
+                payload["modelVersion"] = model_name
+
             resp = await client.post(
                 "https://api.murf.ai/v1/speech/generate",
                 headers={
@@ -236,19 +314,6 @@ class VoiceService:
                 json=payload,
             )
 
-            # Retry without multiNativeLocale if chosen voice rejects it
-            if resp.status_code == 400 and "multiNativeLocale" in payload:
-                fallback_payload = {k: v for k, v in payload.items() if k != "multiNativeLocale"}
-                resp = await client.post(
-                    "https://api.murf.ai/v1/speech/generate",
-                    headers={
-                        "api-key": api_key,
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                    },
-                    json=fallback_payload,
-                )
-
             if resp.status_code >= 400:
                 raise HTTPException(
                     status_code=502,
@@ -258,7 +323,7 @@ class VoiceService:
             data = resp.json()
             encoded = data.get("encodedAudio")
             if encoded:
-                return base64.b64decode(encoded), voice_id
+                return base64.b64decode(encoded), resolved_voice
 
             audio_url = data.get("audioFile")
             if not audio_url:
@@ -268,4 +333,4 @@ class VoiceService:
             if audio_resp.status_code >= 400:
                 raise HTTPException(status_code=502, detail="Failed to download generated Murf audio.")
 
-            return audio_resp.content, voice_id
+            return audio_resp.content, resolved_voice

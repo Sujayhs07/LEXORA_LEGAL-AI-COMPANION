@@ -10,20 +10,22 @@
  * Used by: `frontend/src/app/layout.tsx`.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
-import { Scale, LogIn, LogOut, User } from 'lucide-react';
+import { Scale, LogIn, LogOut, User, Menu, X } from 'lucide-react';
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     logout();
     router.push('/');
   };
@@ -120,7 +122,7 @@ export default function Navbar() {
 
             {/* Auth Buttons */}
             {user ? (
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2 sm:space-x-3">
                 <Link
                   href="/dashboard"
                   className="hidden sm:flex items-center space-x-1.5 text-xs text-[#173D32] bg-[#FAF6F0] px-2.5 py-1.5 rounded border border-[#D8D0C3]"
@@ -134,6 +136,14 @@ export default function Navbar() {
                   title={t('navSignOut')}
                 >
                   <LogOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                  className="md:hidden p-1.5 text-[#173D32] hover:bg-[#EAE1D1] rounded transition-colors"
+                  aria-label="Toggle navigation menu"
+                >
+                  {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>
               </div>
             ) : (
@@ -149,6 +159,39 @@ export default function Navbar() {
             )}
           </div>
         </div>
+
+        {/* Mobile Navigation Menu (signed-in users on small screens) */}
+        {user && mobileMenuOpen && (
+          <nav className="md:hidden pb-3 pt-2 border-t border-[#D8D0C3]/70 flex flex-wrap gap-2 text-xs font-medium">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`px-3 py-1.5 rounded transition-colors ${
+                pathname === '/' ? 'text-[#173D32] font-semibold bg-[#EAE1D1]' : 'text-[#77766E] hover:text-[#173D32]'
+              }`}
+            >
+              {t('navHome')}
+            </Link>
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`px-3 py-1.5 rounded transition-colors ${
+                pathname.startsWith('/dashboard') ? 'text-[#173D32] font-semibold bg-[#EAE1D1]' : 'text-[#77766E] hover:text-[#173D32]'
+              }`}
+            >
+              {t('navDashboard')}
+            </Link>
+            <Link
+              href="/upload"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`px-3 py-1.5 rounded transition-colors ${
+                pathname === '/upload' ? 'text-[#173D32] font-semibold bg-[#EAE1D1]' : 'text-[#77766E] hover:text-[#173D32]'
+              }`}
+            >
+              {t('navUpload')}
+            </Link>
+          </nav>
+        )}
       </div>
     </header>
   );

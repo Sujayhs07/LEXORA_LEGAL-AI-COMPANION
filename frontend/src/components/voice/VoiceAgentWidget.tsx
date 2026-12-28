@@ -17,17 +17,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Mic, MicOff, Volume2, VolumeX, X, Send, Sparkles,
+  Mic, Volume2, VolumeX, X, Send, Sparkles,
   FileText, AlertTriangle, ShieldCheck, ArrowRight,
-  Radio, Gauge, HelpCircle, MessageSquare
+  Gauge, HelpCircle, MessageSquare
 } from 'lucide-react';
+import VoiceRobotAvatar from './VoiceRobotAvatar';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { api } from '@/lib/api';
 import { AnalysisResult, CitationItem, DocumentItem, Language } from '@/lib/types';
 import {
+  getPreferredMurfVoice,
   isSpeechRecognitionSupported,
   refreshVoiceProviderStatus,
+  setPreferredMurfVoice,
   speakText,
   startListening,
   stopSpeaking,
@@ -47,7 +50,7 @@ interface VoiceTurn {
 
 /** Extracts numeric document ID when the user is inside a document workspace route. */
 function getDocumentIdFromPath(pathname: string): number | null {
-  const match = pathname.match(/^\/(?:studio|risks|missing-clauses|reports)\/(\d+)/);
+  const match = pathname.match(/^\/(?:studio|risks|missing-clauses|reports|pdf-preview)\/(\d+)/);
   return match ? Number(match[1]) : null;
 }
 
@@ -72,7 +75,10 @@ export default function VoiceAgentWidget() {
     murf_enabled: false,
     stt_provider: 'browser',
     tts_provider: 'browser',
+    murf_model: 'Falcon',
+    murf_voices: ['Anisha', 'Nikhil'],
   });
+  const [selectedVoice, setSelectedVoice] = useState<string>('Anisha');
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
   const [activeDoc, setActiveDoc] = useState<DocumentItem | null>(null);
   const [cachedAnalysis, setCachedAnalysis] = useState<AnalysisResult | null>(null);
@@ -84,15 +90,18 @@ export default function VoiceAgentWidget() {
   const voiceMutedRef = useRef(voiceMuted);
   const speechRateRef = useRef(speechRate);
   const isOpenRef = useRef(isOpen);
+  const selectedVoiceRef = useRef(selectedVoice);
 
   autoListenRef.current = autoListen;
   languageRef.current = language;
   voiceMutedRef.current = voiceMuted;
   speechRateRef.current = speechRate;
   isOpenRef.current = isOpen;
+  selectedVoiceRef.current = selectedVoice;
 
   useEffect(() => {
     setMicSupported(isSpeechRecognitionSupported());
+    setSelectedVoice(getPreferredMurfVoice());
     refreshVoiceProviderStatus().then(setProviderStatus).catch(() => {});
   }, []);
 
@@ -131,15 +140,15 @@ export default function VoiceAgentWidget() {
 
     const greeting = activeDocId
       ? language === 'kn'
-        ? 'ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ ಧ್ವನಿ ಸಹಾಯಕ. ಈ ಒಪ್ಪಂದದ ಸಾರಾಂಶ, ಅಪಾಯಗಳು, ಕಾಣೆಯಾದ ಷರತ್ತುಗಳು ಅಥವಾ ಯಾವುದೇ ಪ್ರಶ್ನೆಯನ್ನು ಮಾತನಾಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ ಕೇಳಿ.'
+        ? 'ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ ಧ್ವನಿ ಸಹಾಯಕ. ಈ ಒಪ್ಪಂದದ ಅರ್ಥ ಏನು, ಏನು ಅಪಾಯವಿದೆ, ಅಥವಾ ಮುಂದೆ ಏನು ಮಾಡಬೇಕು ಎಂದು ಸರಳವಾಗಿ ಕೇಳಿ.'
         : language === 'hi'
-        ? 'नमस्ते! मैं लेक्सोरा वॉइस एजेंट हूँ। आप इस अनुबंध का सारांश, मुख्य जोखिम, लापता खंड या कोई भी प्रश्न बोलकर या लिखकर पूछ सकते हैं।'
-        : 'Hello! I am the LEXORA Voice Agent. Ask me any question about this contract, or tap Read Summary, Top Risks, or Missing Clauses.'
+        ? 'नमस्ते! मैं लेक्सोरा वॉइस एजेंट हूँ। इस कागज़ का मतलब क्या है, क्या खतरा है, या आगे आपको क्या करना है—सब सरल भाषा में पूछें।'
+        : 'Hi! I am LEXORA. Ask me what this paper means, what to watch out for, or what you should do and prepare next.'
       : language === 'kn'
-      ? 'ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ ಧ್ವನಿ ಸಹಾಯಕ. ನಿಮ್ಮ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಲು, ಮಾದರಿ ಒಪ್ಪಂದ ಪರೀಕ್ಷಿಸಲು ಅಥವಾ ಕಾನೂನು ಸಹಾಯ ಪಡೆಯಲು ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ.'
+      ? 'ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ ಧ್ವನಿ ಸಹಾಯಕ. ಒಪ್ಪಂದಕ್ಕೆ ಮುನ್ನ ಏನು ತಯಾರಿ ಮಾಡಬೇಕು, ಯಾವ ದಾಖಲೆ ಬೇಕು ಅಥವಾ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ.'
       : language === 'hi'
-      ? 'नमस्ते! मैं लेक्सोरा वॉइस एजेंट हूँ। अपने दस्तावेज़ खोलने, नमूना अनुबंध देखने या पोर्टल मार्गदर्शन के लिए माइक दबाकर बोलें।'
-      : 'Hello! I am the LEXORA Voice Agent. Ask what LEXORA can do, open your latest document, load a sample contract, or say where you want to go.';
+      ? 'नमस्ते! मैं लेक्सोरा वॉइस एजेंट हूँ। दस्तखत से पहले क्या तैयारी करनी है, कौन से कागज़ चाहिए या कोई भी सवाल बोलकर पूछें।'
+      : 'Hi! I am LEXORA. Ask me any question—like what papers to make next, what to check before signing, or open a contract.';
 
     setTurns([
       {
@@ -194,6 +203,7 @@ export default function VoiceAgentWidget() {
     speakText(text, {
       language: targetLang,
       rate: speechRateRef.current,
+      voiceId: selectedVoiceRef.current,
       onStart: () => setStatus('speaking'),
       onEnd: () => {
         setStatus('idle');
@@ -380,6 +390,39 @@ export default function VoiceAgentWidget() {
       return;
     }
 
+    // 1b. Casual Greeting / Small-Talk Intent (never send to PDF clause search!)
+    const normalizedCasual = lower.replace(/[!.,?]+$/g, '').trim();
+    const isCasualGreeting =
+      /^(?:hi+|hii+|hello+|helo+|hey+|yo|hola|namaste|namaskara|vanakkam|good\s+(?:morning|afternoon|evening|night)|how\s+are\s+you|how\s+r\s+u|what'?s\s+up|who\s+are\s+you|thanks?|thank\s+you|thx|ty|ok|okay|bye|goodbye|ನಮಸ್ಕಾರ|ಹಾಯ್|ಹಲೋ|ಧನ್ಯವಾದಗಳು?|ಹೇಗಿದ್ದೀರಾ|नमस्ते|हाय|हैलो|हेलो|धन्यवाद|शुक्रिया|कैसे\s+हैं|कैसे\s+हो)(?:\s+(?:lexora|there|friend|assistant|bot|sir|madam))?$/i.test(
+        normalizedCasual
+      );
+
+    if (isCasualGreeting) {
+      if (user) {
+        setStatus('thinking');
+        try {
+          const res = await api.askVoiceAssistant(query, lang, [], activeDocId);
+          appendTurn({ role: 'assistant', text: res.answer, language: lang });
+          speakResponse(res.answer, lang);
+          return;
+        } catch {
+          // Fall through to clean local greeting
+        }
+      }
+
+      const casualFallback =
+        lang === 'kn'
+          ? 'ನಮಸ್ಕಾರ! ನಾನು ಲೆಕ್ಸೋರಾ. ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ — ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ? ಒಪ್ಪಂದದ ವಿವರಗಳು ಅಥವಾ ಮುಂದಿನ ಹಂತಗಳ ಬಗ್ಗೆ ಕೇಳಿ.'
+          : lang === 'hi'
+          ? 'नमस्ते! मैं लेक्सोरा हूँ। बताइए आज मैं आपकी क्या मदद करूँ? आप दस्तावेज़ के विवरण या आगे क्या करना है पूछ सकते हैं।'
+          : activeDocId
+          ? 'Hi there! Doing great, thanks for saying hello. Ask me about the document details, top risks, or what you should do next!'
+          : 'Hi there! Doing great! Ask me any question, or open a contract to check what is inside.';
+      appendTurn({ role: 'assistant', text: casualFallback, language: lang });
+      speakResponse(casualFallback, lang);
+      return;
+    }
+
     // 2. Language switching voice command
     if (/(switch|change|speak|talk).*(kannada)|^ಕನ್ನಡ|ಕನ್ನಡದಲ್ಲಿ/i.test(lower)) {
       setLanguage('kn');
@@ -489,6 +532,19 @@ export default function VoiceAgentWidget() {
         return;
       }
 
+      if (/(open|show|go to).*(pdf preview|insertion preview|where to add)|ಪೂರ್ವವೀಕ್ಷಣೆ|पूर्वावलोकन/i.test(lower)) {
+        router.push(`/pdf-preview/${activeDocId}`);
+        const reply =
+          lang === 'kn'
+            ? 'ಕಾಣೆಯಾದ ಷರತ್ತುಗಳನ್ನು PDF ನಲ್ಲಿ ಎಲ್ಲಿ ಸೇರಿಸಬೇಕು ಎಂದು ತೋರಿಸುವ ಪೂರ್ವವೀಕ್ಷಣೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.'
+            : lang === 'hi'
+            ? 'PDF में गायब नियम कहाँ जोड़ने हैं, इसका पूर्वावलोकन खोला जा रहा है।'
+            : 'Opening the structural PDF preview showing where missing clauses can be added.';
+        appendTurn({ role: 'assistant', text: reply, language: lang });
+        speakResponse(reply, lang, false);
+        return;
+      }
+
       if (/(open|show|go to).*(risk|risks)|ಅಪಾಯ ಪುಟ|जोखिम केंद्र/i.test(lower)) {
         router.push(`/risks/${activeDocId}`);
         const reply =
@@ -533,6 +589,9 @@ export default function VoiceAgentWidget() {
       setStatus('thinking');
       try {
         const res = await api.sendChatMessage(activeDocId, query, lang);
+        window.dispatchEvent(
+          new CustomEvent('lexora-chat-updated', { detail: { documentId: activeDocId } })
+        );
         appendTurn({
           role: 'assistant',
           text: res.content,
@@ -553,10 +612,10 @@ export default function VoiceAgentWidget() {
       return;
     }
 
-    // 5. General Citizen Portal Guide Mode (outside active document routes)
+    // 5. General Citizen Portal & Gemini Research Mode (outside active document routes)
     setStatus('thinking');
 
-    if (/(sample|rental|lease|demo|ಮಾದರಿ|नमूना)/i.test(lower)) {
+    if (/(?:open|load|try|show|start).*(?:sample|demo)|^sample$|^demo$|ಮಾದರಿ ಒಪ್ಪಂದ ತೆರೆ|नमूना खोल/i.test(lower)) {
       if (user) {
         try {
           const doc = await api.loadSampleDocument(1);
@@ -565,7 +624,7 @@ export default function VoiceAgentWidget() {
               ? 'ಮಾದರಿ ಬಾಡಿಗೆ ಒಪ್ಪಂದವನ್ನು ಸ್ಟುಡಿಯೋದಲ್ಲಿ ತೆರೆಯಲಾಗುತ್ತಿದೆ. ಅಲ್ಲಿ ನೀವು ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಬಹುದು.'
               : lang === 'hi'
               ? 'नमूना किराया अनुबंध को स्टूडियो में खोला जा रहा है। वहाँ आप कोई भी प्रश्न पूछ सकते हैं।'
-              : 'Loading the Sample Residential Lease Agreement in Analysis Studio now.';
+              : 'Opening the Sample Rental Agreement in Studio now.';
           appendTurn({
             role: 'assistant',
             text: reply,
@@ -628,15 +687,35 @@ export default function VoiceAgentWidget() {
       }
     }
 
-    // Default helpful portal capability overview
+    // Signed-in users get real Gemini-powered plain-language answers & research on any question
+    if (user && !/(what can lexora do|ಲೆಕ್ಸೋರಾ ಏನು ಮಾಡುತ್ತದೆ|लेक्सोरा क्या कर सकता है)/i.test(lower)) {
+      try {
+        const historyPayload = turns
+          .filter((item) => item.id !== 'welcome-0')
+          .slice(-6)
+          .map((item) => ({ role: item.role, content: item.text }));
+        const res = await api.askVoiceAssistant(query, lang, historyPayload, activeDocId);
+        appendTurn({
+          role: 'assistant',
+          text: res.answer,
+          language: lang,
+        });
+        speakResponse(res.answer, lang);
+        return;
+      } catch {
+        // Fall through to helpful portal reply below if network fails
+      }
+    }
+
+    // Portal capability overview (guest or explicit help request)
     const guideReply =
       lang === 'kn'
-        ? 'ಲೆಕ್ಸೋರಾ ನಿಮ್ಮ ಒಪ್ಪಂದಗಳನ್ನು ಸರಳ ಕನ್ನಡದಲ್ಲಿ ವಿವರಿಸುತ್ತದೆ, ಕಠಿಣ ದಂಡ ಅಥವಾ ಬಾಂಡ್ ಅಪಾಯಗಳನ್ನು ಪತ್ತೆ ಮಾಡುತ್ತದೆ, ಕಾಣೆಯಾದ ರಕ್ಷಣಾ ಷರತ್ತುಗಳನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಧ್ವನಿಯಲ್ಲಿ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ. ಪ್ರಾರಂಭಿಸಲು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಅಥವಾ ಸ್ಟುಡಿಯೋದಿಂದ ಯಾವುದೇ ದಾಖಲೆಯನ್ನು ತೆರೆಯಿರಿ.'
+        ? 'ಲೆಕ್ಸೋರಾ ನಿಮ್ಮ ಒಪ್ಪಂದಗಳನ್ನು ಸರಳ ಕನ್ನಡದಲ್ಲಿ ವಿವರಿಸುತ್ತದೆ, ಅಪಾಯಗಳನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಮುಂದೆ ಏನು ಮಾಡಬೇಕು ಎಂದು ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ. ಪ್ರಾರಂಭಿಸಲು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಅಥವಾ ಸ್ಟುಡಿಯೋದಿಂದ ಯಾವುದೇ ದಾಖಲೆಯನ್ನು ತೆರೆಯಿರಿ.'
         : lang === 'hi'
-        ? 'लेक्सोरा आपके कानूनी अनुबंधों को सरल हिन्दी में समझाता है, छिपे हुए जुर्माने या जोखिमों की पहचान करता है, लापता सुरक्षा खंड दिखाता है और आपकी भाषा में बोलकर प्रश्नों के उत्तर देता है। शुरू करने के लिए डैशबोर्ड या स्टूडियो में कोई दस्तावेज़ खोलें।'
+        ? 'लेक्सोरा आपके कागज़ों को आसान हिन्दी में समझाता है, छुपे खतरे बताता है और आगे क्या कदम उठाने हैं यह भी समझाता है। शुरू करने के लिए डैशबोर्ड से कोई दस्तावेज़ खोलें।'
         : user
-        ? 'LEXORA simplifies complex legal agreements, detects hidden financial risks and missing citizen safeguards, and lets you ask voice questions grounded in your document clauses. Open any contract from your Dashboard or load a Sample Contract to ask specific clause questions.'
-        : 'LEXORA simplifies contracts, detects harsh clauses and missing safeguards, and answers voice questions in English, Kannada, and Hindi. Click Sign In and choose Demo Account to analyze or talk with any contract.';
+        ? 'LEXORA explains contracts in simple everyday words, spots hidden risks and missing protections, and tells you what steps to take next. Ask me any question directly, or open a contract from your Dashboard.'
+        : 'LEXORA explains contracts in simple words, catches hidden traps, and answers voice questions in English, Kannada, and Hindi. Click Sign In and choose Demo Account to ask anything.';
 
     appendTurn({
       role: 'assistant',
@@ -685,7 +764,7 @@ export default function VoiceAgentWidget() {
   const handleMicToggle = () => {
     if (status === 'listening') {
       micHandleRef.current?.stop();
-      setStatus('idle');
+      setStatus(providerStatus.deepgram_enabled && user ? 'thinking' : 'idle');
       return;
     }
     if (status === 'speaking') {
@@ -718,8 +797,8 @@ export default function VoiceAgentWidget() {
           {/* Header */}
           <div className="bg-[#173D32] text-[#F3EBDD] px-4 py-3 flex items-center justify-between">
             <div className="flex items-center space-x-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-[#315D49] border border-[#B77B50] flex items-center justify-center shrink-0">
-                <Radio className={`w-4 h-4 text-[#B77B50] ${status === 'listening' || status === 'speaking' ? 'animate-pulse' : ''}`} />
+              <div className="shrink-0">
+                <VoiceRobotAvatar state={status} size="sm" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
@@ -741,6 +820,23 @@ export default function VoiceAgentWidget() {
             </div>
 
             <div className="flex items-center space-x-1">
+              {/* Murf Falcon Voice Actor Switcher (Anisha / Nikhil) */}
+              {user && providerStatus.murf_enabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const voices = providerStatus.murf_voices?.length ? providerStatus.murf_voices : ['Anisha', 'Nikhil'];
+                    const next = voices[(voices.indexOf(selectedVoice) + 1) % voices.length];
+                    setSelectedVoice(next);
+                    setPreferredMurfVoice(next);
+                  }}
+                  className="px-2 py-1 rounded text-[10px] font-semibold bg-[#B77B50] hover:bg-[#9E641B] text-[#FFFFFF] transition-colors"
+                  title="Switch Murf Falcon Voice (Anisha / Nikhil)"
+                >
+                  {selectedVoice}
+                </button>
+              )}
+
               {/* Speed Selector */}
               <button
                 type="button"
@@ -788,22 +884,19 @@ export default function VoiceAgentWidget() {
                 type="button"
                 onClick={handleMicToggle}
                 disabled={status === 'thinking'}
-                className={`relative w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-sm shrink-0 ${
+                className={`relative w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-sm shrink-0 border-2 ${
                   status === 'listening'
-                    ? 'bg-[#992E2E] text-white ring-4 ring-[#992E2E]/25 scale-105'
+                    ? 'bg-[#FDF1F1] border-[#992E2E] ring-4 ring-[#992E2E]/20 scale-105'
                     : status === 'speaking'
-                    ? 'bg-[#B77B50] text-white ring-4 ring-[#B77B50]/25'
-                    : 'bg-[#173D32] hover:bg-[#315D49] text-white'
+                    ? 'bg-[#FEF7EE] border-[#B77B50] ring-4 ring-[#B77B50]/20'
+                    : 'bg-[#FAF6F0] hover:bg-[#EAE1D1] border-[#173D32]'
                 } disabled:opacity-50`}
                 title={status === 'listening' ? t('voiceStopBtn') : t('voiceSpeakQuestionBtn')}
               >
-                {status === 'listening' ? (
-                  <MicOff className="w-5 h-5" />
-                ) : status === 'speaking' ? (
-                  <Volume2 className="w-5 h-5 animate-pulse" />
-                ) : (
-                  <Mic className="w-5 h-5 text-[#F3EBDD]" />
-                )}
+                <VoiceRobotAvatar state={status} size="md" />
+                <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#173D32] border border-[#B77B50] flex items-center justify-center text-[#F3EBDD]">
+                  <Mic className="w-2.5 h-2.5" />
+                </span>
               </button>
 
               <div className="min-w-0">
@@ -881,9 +974,29 @@ export default function VoiceAgentWidget() {
                   <ShieldCheck className="w-3 h-3" />
                   <span>{t('voiceReadMissing')}</span>
                 </button>
+                <button
+                  type="button"
+                  disabled={status === 'thinking'}
+                  onClick={() => processUserQuery(t('voiceWhatNextBtn'))}
+                  className="text-[11px] px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#173D32] text-[#173D32] font-medium flex items-center space-x-1 transition-colors"
+                >
+                  <Sparkles className="w-3 h-3 text-[#B77B50]" />
+                  <span>{t('voiceWhatNextBtn')}</span>
+                </button>
               </>
             ) : (
               <>
+                {user && (
+                  <button
+                    type="button"
+                    disabled={status === 'thinking'}
+                    onClick={() => processUserQuery(t('voiceWhatNextBtn'))}
+                    className="text-[11px] px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#173D32] text-[#173D32] font-medium flex items-center space-x-1 transition-colors"
+                  >
+                    <Sparkles className="w-3 h-3 text-[#B77B50]" />
+                    <span>{t('voiceWhatNextBtn')}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => processUserQuery(t('voiceGuideCap'))}
@@ -1028,7 +1141,7 @@ export default function VoiceAgentWidget() {
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`group px-4 py-3 rounded-full shadow-xl border border-[#B77B50]/70 flex items-center space-x-2.5 transition-all ${
+          className={`group pl-2 pr-4 py-1.5 rounded-full shadow-xl border-2 border-[#B77B50]/80 flex items-center space-x-2 transition-all ${
             isOpen
               ? 'bg-[#315D49] text-[#F3EBDD]'
               : 'bg-[#173D32] hover:bg-[#315D49] text-[#F3EBDD] hover:scale-[1.03]'
@@ -1036,13 +1149,13 @@ export default function VoiceAgentWidget() {
           aria-expanded={isOpen}
           title={t('voiceAgentName')}
         >
-          <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#B77B50] text-[#173D32]">
-            {(status === 'listening' || status === 'speaking') && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#B77B50] opacity-60" />
-            )}
-            <Mic className="w-3.5 h-3.5 relative" />
-          </span>
-          <span className="text-xs font-semibold tracking-wide">{t('voiceFloatingBtn')}</span>
+          <VoiceRobotAvatar state={status} size="md" />
+          <div className="text-left leading-tight">
+            <span className="text-xs font-semibold tracking-wide block">{t('voiceFloatingBtn')}</span>
+            <span className="text-[9px] text-[#E6D4C0] block">
+              {status === 'listening' ? t('voiceListening') : status === 'speaking' ? t('voiceSpeaking') : 'AI Companion'}
+            </span>
+          </div>
         </button>
       </div>
     </>
