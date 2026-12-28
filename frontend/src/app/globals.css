@@ -17,10 +17,22 @@
 
 body {
   background-color: var(--bg-paper);
+  background-image: radial-gradient(ellipse at top center, rgba(183, 123, 80, 0.06), transparent 60%);
   color: var(--charcoal);
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
 }
 
 h1, h2, h3, .font-serif {

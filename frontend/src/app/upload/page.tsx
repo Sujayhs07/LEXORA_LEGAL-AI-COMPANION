@@ -164,7 +164,7 @@ function UploadContent() {
             ref={fileInputRef}
             type="file"
             onChange={handleFileChange}
-            accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg"
+            accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
             className="hidden"
           />
 
@@ -194,6 +194,16 @@ function UploadContent() {
                 <p className="text-xs text-[#77766E] mt-1">
                   {t('uploadBrowseHint')}
                 </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-3">
+                  {['PDF', 'DOCX', 'TXT', 'PNG / JPG'].map((fmt) => (
+                    <span
+                      key={fmt}
+                      className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#FAF6F0] text-[#173D32] border border-[#D8D0C3]"
+                    >
+                      {fmt}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           )}

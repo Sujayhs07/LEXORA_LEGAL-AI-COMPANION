@@ -166,6 +166,7 @@ function AnalysisStudioContent() {
   const [activeTab, setActiveTab] = useState<'summary' | 'obligations' | 'risks' | 'missing' | 'unclear' | 'chat'>('summary');
   const [activeHighlightId, setActiveHighlightId] = useState<number | null>(null);
   const [docSearch, setDocSearch] = useState('');
+  const [studioError, setStudioError] = useState<string | null>(null);
   
   // Chat & Voice state
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -361,7 +362,7 @@ function AnalysisStudioContent() {
     } catch (e) {
       setChatMessages(prev => prev.filter(m => m.id !== tempId));
       setInputQuery(query);
-      alert('Failed to get answer from AI Assistant');
+      setStudioError('Failed to get answer from AI Assistant. Please try again.');
     } finally {
       setSendingChat(false);
     }
@@ -453,7 +454,7 @@ function AnalysisStudioContent() {
           </h1>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           {analysis && (
             <span className={`text-xs uppercase font-bold tracking-wider px-3 py-1 rounded ${
               analysis.overall_risk_level === 'High'
@@ -465,6 +466,22 @@ function AnalysisStudioContent() {
               {t('studioRiskProfile')}: {analysis.overall_risk_level}
             </span>
           )}
+
+          <Link
+            href={`/pdf-preview/${document.id}`}
+            className="px-3 py-1.5 bg-[#EEF7F2] hover:bg-[#E3F3EC] text-[#1E5E45] border border-[#A3D4BE] rounded text-xs font-semibold flex items-center space-x-1 transition-colors"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>PDF Map</span>
+          </Link>
+
+          <Link
+            href={`/reports/${document.id}`}
+            className="px-3 py-1.5 bg-[#FAF6F0] hover:bg-[#FFFFFF] text-[#173D32] border border-[#D8D0C3] rounded text-xs font-medium flex items-center space-x-1 transition-colors"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#B77B50]" />
+            <span>Brief</span>
+          </Link>
 
           <button
             onClick={triggerAnalysis}
@@ -478,7 +495,9 @@ function AnalysisStudioContent() {
 
           <button
             type="button"
-            onClick={() => api.downloadReport(document.id).catch(() => alert('Failed to download PDF report'))}
+            onClick={() =>
+              api.downloadReport(document.id).catch(() => setStudioError('Failed to download PDF report.'))
+            }
             className="px-3 py-1.5 bg-[#173D32] hover:bg-[#315D49] text-[#FFFFFF] rounded text-xs font-semibold flex items-center space-x-1 shadow-paper-sm"
           >
             <Download className="w-3.5 h-3.5 text-[#B77B50]" />
@@ -486,6 +505,18 @@ function AnalysisStudioContent() {
           </button>
         </div>
       </div>
+
+      {studioError && (
+        <div className="bg-[#FDF1F1] border border-[#E8B2B2] text-[#992E2E] px-4 py-2.5 rounded-lg text-xs flex items-center justify-between">
+          <span className="flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{studioError}</span>
+          </span>
+          <button type="button" onClick={() => setStudioError(null)} className="font-bold underline ml-4">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Split-Screen Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -652,7 +683,49 @@ function AnalysisStudioContent() {
           <div className={`flex-1 min-h-0 p-5 ${activeTab === 'chat' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
             {/* 1. OVERVIEW & PLAIN-LANGUAGE SUMMARY */}
             {activeTab === 'summary' && (
-              <div className="space-y-6">
+              <div className="space-y-5">
+                {/* At-a-glance Audit Scorecard Strip */}
+                {analysis && (
+                  <div className="grid grid-cols-3 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('risks')}
+                      className="text-left bg-[#FDF1F1]/70 hover:bg-[#FDF1F1] border border-[#E8B2B2] p-3 rounded-lg transition-colors"
+                    >
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#992E2E] block">
+                        {t('tabRisks')}
+                      </span>
+                      <span className="font-serif text-xl font-bold text-[#992E2E]">
+                        {analysis.risks?.length || 0}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('missing')}
+                      className="text-left bg-[#FEF7EE]/80 hover:bg-[#FEF7EE] border border-[#E8CBA1] p-3 rounded-lg transition-colors"
+                    >
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#9E641B] block">
+                        {t('tabMissing')}
+                      </span>
+                      <span className="font-serif text-xl font-bold text-[#9E641B]">
+                        {analysis.missing_clauses?.length || 0}
+                      </span>
+                    </button>
+                    <Link
+                      href={`/pdf-preview/${document.id}`}
+                      className="text-left bg-[#EEF7F2]/80 hover:bg-[#EEF7F2] border border-[#A3D4BE] p-3 rounded-lg transition-colors block"
+                    >
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#1E5E45] block">
+                        PDF Additions
+                      </span>
+                      <span className="font-serif text-sm font-bold text-[#1E5E45] inline-flex items-center space-x-1 mt-1">
+                        <span>View Map</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </Link>
+                  </div>
+                )}
+
                 <div className="bg-[#FFFFFF] border border-[#D8D0C3] p-5 rounded-lg space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs uppercase font-semibold text-[#B77B50] tracking-wider">

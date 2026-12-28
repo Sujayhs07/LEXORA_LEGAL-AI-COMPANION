@@ -140,7 +140,7 @@ export default function LandingPage() {
             {/* Sample 1: Rental */}
             <div 
               onClick={() => handleQuickSample(1)}
-              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] p-5 rounded transition-all group flex flex-col justify-between"
+              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] hover:-translate-y-0.5 hover:shadow-paper-md p-5 rounded transition-all group flex flex-col justify-between"
             >
               <div>
                 <div className="flex justify-between items-start">
@@ -172,7 +172,7 @@ export default function LandingPage() {
             {/* Sample 2: Employment */}
             <div 
               onClick={() => handleQuickSample(2)}
-              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] p-5 rounded transition-all group flex flex-col justify-between"
+              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] hover:-translate-y-0.5 hover:shadow-paper-md p-5 rounded transition-all group flex flex-col justify-between"
             >
               <div>
                 <div className="flex justify-between items-start">
@@ -204,7 +204,7 @@ export default function LandingPage() {
             {/* Sample 3: NDA */}
             <div 
               onClick={() => handleQuickSample(3)}
-              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] p-5 rounded transition-all group flex flex-col justify-between"
+              className="cursor-pointer bg-[#FBF8F3] hover:bg-[#FFFFFF] border border-[#D8D0C3] hover:border-[#B77B50] hover:-translate-y-0.5 hover:shadow-paper-md p-5 rounded transition-all group flex flex-col justify-between"
             >
               <div>
                 <div className="flex justify-between items-start">
