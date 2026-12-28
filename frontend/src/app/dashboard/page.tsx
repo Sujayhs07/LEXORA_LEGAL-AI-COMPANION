@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/language-context';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
 import { DocumentItem, UserSessionItem } from '@/lib/types';
+import TextLoop from '@/components/ui/TextLoop';
 import { 
   FileText, Upload, Plus, Trash2, ArrowRight, 
   AlertTriangle, ShieldCheck, Clock, Sparkles, 
@@ -123,6 +124,37 @@ function DashboardContent() {
             <span>{t('dashUploadNew')}</span>
           </Link>
         </div>
+      </div>
+
+      {/* Subtle Straight Workspace Ticker Strip */}
+      <div className="bg-[#FAF6F0] border border-[#D8D0C3] rounded-lg overflow-hidden h-[56px] sm:h-[64px] flex items-center shadow-paper-sm">
+        <TextLoop
+          text={
+            language === 'kn'
+              ? `${documents.length} ದಾಖಲೆಗಳು · ಸ್ಟುಡಿಯೋ AI ಮಾರ್ಗದರ್ಶನ · PDF ಸೇರ್ಪಡೆ ನಕ್ಷೆ · ಧ್ವನಿ ಸಹಾಯಕ`
+              : language === 'hi'
+              ? `${documents.length} दस्तावेज़ · स्टूडियो AI मार्गदर्शन · PDF सुधार नक्शा · वॉइस रोबोट तैयार`
+              : `${documents.length} Archived Contracts · Studio AI Guidance · Structural PDF Map · Voice Robot Ready`
+          }
+          shape="line"
+          speed={62}
+          direction="forward"
+          separator="✦"
+          curviness={0}
+          tilt={0}
+          fontSize={24}
+          fontWeight={700}
+          letterSpacing={2}
+          uppercase={language === 'en'}
+          color="#F3EBDD"
+          ribbon
+          ribbonColor="#173D32"
+          ribbonWidth={56}
+          edgeFade={0.14}
+          cross={false}
+          draggable
+          pauseOnHover
+        />
       </div>
 
       {/* Metrics Row */}
