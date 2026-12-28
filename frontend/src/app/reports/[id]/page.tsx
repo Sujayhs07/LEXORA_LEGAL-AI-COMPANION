@@ -44,6 +44,10 @@ function ReportContent() {
 
   useEffect(() => {
     if (!user) return;
+    if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         setLoading(true);

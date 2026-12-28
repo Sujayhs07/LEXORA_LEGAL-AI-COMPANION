@@ -17,9 +17,10 @@ import { useLanguage } from '@/lib/language-context';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
 import { DocumentItem, AnalysisResult, MissingClauseFinding } from '@/lib/types';
+import { speakText, stopSpeaking } from '@/lib/voice-engine';
 import { 
   CheckCircle2, AlertCircle, ArrowLeft, Download, 
-  Layers, Copy, Check, ExternalLink, ShieldCheck, FilePlus2
+  Layers, Copy, Check, ExternalLink, ShieldCheck, FilePlus2, Volume2, VolumeX
 } from 'lucide-react';
 
 export default function MissingClausesPage() {
@@ -41,9 +42,38 @@ function MissingClausesContent() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [speakingId, setSpeakingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const toggleSpeakMissing = (mc: MissingClauseFinding) => {
+    if (speakingId === mc.id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+    const text =
+      language === 'kn'
+        ? mc.why_it_matters_kn || mc.why_it_matters_en
+        : language === 'hi'
+        ? mc.why_it_matters_hi || mc.why_it_matters_en
+        : mc.why_it_matters_en;
+    speakText(`${mc.clause_name}. ${text}`, {
+      language,
+      onStart: () => setSpeakingId(mc.id),
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
 
   useEffect(() => {
     if (!user) return;
+    if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -183,13 +213,27 @@ function MissingClausesContent() {
                     {mc.clause_name}
                   </h3>
                 </div>
-                <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded ${
-                  mc.importance_level === 'Critical'
-                    ? 'bg-[#FDF1F1] text-[#992E2E] border border-[#E8B2B2]'
-                    : 'bg-[#FAF6F0] text-[#B77B50] border border-[#B77B50]/40'
-                }`}>
-                  {mc.importance_level} Importance
-                </span>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSpeakMissing(mc)}
+                    className={`px-2.5 py-1 rounded border text-[11px] font-semibold flex items-center space-x-1 transition-colors ${
+                      speakingId === mc.id
+                        ? 'bg-[#992E2E] text-white border-[#992E2E]'
+                        : 'bg-[#FFFFFF] hover:bg-[#EAE1D1] text-[#173D32] border-[#D8D0C3]'
+                    }`}
+                  >
+                    {speakingId === mc.id ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#B77B50]" />}
+                    <span>{speakingId === mc.id ? t('voiceStopBtn') : t('voiceListenBtn')}</span>
+                  </button>
+                  <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded ${
+                    mc.importance_level === 'Critical'
+                      ? 'bg-[#FDF1F1] text-[#992E2E] border border-[#E8B2B2]'
+                      : 'bg-[#FAF6F0] text-[#B77B50] border border-[#B77B50]/40'
+                  }`}>
+                    {mc.importance_level} Importance
+                  </span>
+                </div>
               </div>
 
               {/* Multilingual Explanation */}

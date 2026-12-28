@@ -19,7 +19,7 @@ import { api } from '@/lib/api';
 import { 
   Scale, FileText, AlertTriangle, ShieldCheck, 
   HelpCircle, Globe2, ArrowRight, CheckCircle2, 
-  FileSearch, Sparkles, BookOpen, Layers
+  FileSearch, Sparkles, BookOpen, Layers, Mic, FilePlus2
 } from 'lucide-react';
 
 export default function LandingPage() {
@@ -374,6 +374,38 @@ export default function LandingPage() {
                 'Generate a polished, editorial PDF analysis brief with clean typography, tables of obligations, risk breakdown matrices, and suggested negotiation questions ready for your attorney or counterparty.',
                 'ಬಾಧ್ಯತೆಗಳ ಪಟ್ಟಿ, ಅಪಾಯಗಳ ವಿವರ ಮತ್ತು ವಕೀಲರೊಂದಿಗೆ ಚರ್ಚಿಸಲು ಸಿದ್ಧವಿರುವ PDF ವರದಿಯನ್ನು ತಕ್ಷಣ ಪಡೆಯಿರಿ.',
                 'दायित्वों की तालिका, जोखिम विवरण और वकील के साथ चर्चा के लिए तैयार PDF रिपोर्ट तुरंत प्राप्त करें।'
+              )}
+            </p>
+          </div>
+
+          <div className="bg-[#FAF6F0] border border-[#D8D0C3] p-8 rounded space-y-4">
+            <div className="w-10 h-10 rounded bg-[#E2EAE6] flex items-center justify-center text-[#173D32]">
+              <Mic className="w-5 h-5" />
+            </div>
+            <h3 className="font-serif text-2xl font-bold text-[#173D32]">
+              {loc('Interactive Voice Robot Companion', 'ಸಂವಾದಾತ್ಮಕ ಧ್ವನಿ ರೋಬೋಟ್ ಸಹಾಯಕ', 'इंटरैक्टिव वॉइस रोबोट सहायक')}
+            </h3>
+            <p className="text-sm text-[#77766E] leading-relaxed">
+              {loc(
+                'Talk directly with LEXORA in plain English, Kannada, or Hindi using Deepgram STT and Murf Falcon voices (Anisha & Nikhil) to hear summaries, ask simple questions, and get practical next steps.',
+                'ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಅಥವಾ ಹಿಂದಿಯಲ್ಲಿ ಧ್ವನಿ ಸಹಾಯಕನೊಂದಿಗೆ ಮಾತನಾಡಿ ದಾಖಲೆಯ ಸಾರಾಂಶ, ಅಪಾಯಗಳು ಮತ್ತು ಮುಂದಿನ ಹಂತಗಳನ್ನು ಸುಲಭವಾಗಿ ಕೇಳಿ.',
+                'अंग्रेजी, कन्नड़ या हिंदी में वॉइस रोबोट से सीधे बात करके सारांश, जोखिम और आगे क्या करना है—सरल शब्दों में सुनें।'
+              )}
+            </p>
+          </div>
+
+          <div className="bg-[#FAF6F0] border border-[#D8D0C3] p-8 rounded space-y-4">
+            <div className="w-10 h-10 rounded bg-[#EEF7F2] flex items-center justify-center text-[#1E5E45]">
+              <FilePlus2 className="w-5 h-5" />
+            </div>
+            <h3 className="font-serif text-2xl font-bold text-[#173D32]">
+              {loc('Structural PDF Missing-Clause Map', 'PDF ಕಾಣೆಯಾದ ಷರತ್ತು ಸೇರ್ಪಡೆ ನಕ್ಷೆ', 'PDF गायब नियम जोड़ने का नक्शा')}
+            </h3>
+            <p className="text-sm text-[#77766E] leading-relaxed">
+              {loc(
+                'Inspect a standalone page-by-page structural preview showing your original PDF text alongside highlighted "+ Add Missing Clause" slots showing exact locations and copyable protective wording.',
+                'ಮೂಲ ದಾಖಲೆಯ ಪುಟಗಳ ಜೊತೆಗೆ ಕಾಣೆಯಾದ ಷರತ್ತುಗಳನ್ನು ಎಲ್ಲಿ ಸೇರಿಸಬೇಕು ಎಂಬುದನ್ನು ಪ್ರತ್ಯೇಕ ರಚನಾತ್ಮಕ PDF ಪೂರ್ವವೀಕ್ಷಣೆಯಲ್ಲಿ ನೋಡಿ.',
+                'मूल दस्तावेज़ के पन्नों के साथ यह देखें कि गायब सुरक्षा नियम ठीक किस जगह जोड़े जाने चाहिए और उन्हें एक क्लिक में कॉपी करें।'
               )}
             </p>
           </div>

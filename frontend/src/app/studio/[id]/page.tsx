@@ -254,9 +254,12 @@ function AnalysisStudioContent() {
   };
 
   useEffect(() => {
-    if (user) {
-      loadData();
+    if (!user) return;
+    if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+      setLoading(false);
+      return;
     }
+    loadData();
   }, [documentId, user]);
 
   // Re-fetch chat history when switching EN / ಕನ್ನಡ / हिन्दी or when Voice Agent posts a message

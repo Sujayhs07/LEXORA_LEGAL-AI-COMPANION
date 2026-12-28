@@ -792,7 +792,7 @@ export default function VoiceAgentWidget() {
         <div
           role="dialog"
           aria-label={t('voiceAgentName')}
-          className="fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[80vh] bg-[#FAF6F0] border-2 border-[#173D32] rounded-xl shadow-2xl flex flex-col overflow-hidden"
+          className="print:hidden fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[80vh] bg-[#FAF6F0] border-2 border-[#173D32] rounded-xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="bg-[#173D32] text-[#F3EBDD] px-4 py-3 flex items-center justify-between">
@@ -1126,7 +1126,7 @@ export default function VoiceAgentWidget() {
       )}
 
       {/* Floating Launcher Pill */}
-      <div className="fixed bottom-5 right-4 sm:right-6 z-50 flex items-center space-x-2">
+      <div className="print:hidden fixed bottom-5 right-4 sm:right-6 z-50 flex items-center space-x-2">
         {!isOpen && status === 'speaking' && (
           <button
             type="button"

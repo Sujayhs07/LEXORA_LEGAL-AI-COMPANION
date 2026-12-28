@@ -22,7 +22,7 @@ export default function Footer() {
   const uploadHref = user ? '/upload' : '/auth?redirect=/upload';
   const dashboardHref = user ? '/dashboard' : '/auth?redirect=/dashboard';
   return (
-    <footer className="bg-[#FAF6F0] border-t border-[#D8D0C3] mt-20 text-[#252B29]">
+    <footer className="print:hidden bg-[#FAF6F0] border-t border-[#D8D0C3] mt-20 text-[#252B29]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Col */}

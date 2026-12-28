@@ -21,7 +21,7 @@ import { DocumentItem, UserSessionItem } from '@/lib/types';
 import { 
   FileText, Upload, Plus, Trash2, ArrowRight, 
   AlertTriangle, ShieldCheck, Clock, Sparkles, 
-  ExternalLink, Download, Search, CheckCircle2, KeyRound, LogOut
+  ExternalLink, Download, Search, CheckCircle2, KeyRound, LogOut, FilePlus2
 } from 'lucide-react';
 
 function formatUtcTimestamp(iso?: string | null, timeOnly = false): string {
@@ -51,6 +51,7 @@ function DashboardContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const loadDocs = async () => {
     try {
@@ -81,11 +82,11 @@ function DashboardContent() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this document from your records?')) return;
     try {
       setDeletingId(id);
       await api.deleteDocument(id);
       setDocuments(prev => prev.filter(d => d.id !== id));
+      setConfirmDeleteId(null);
     } catch (e) {
       alert('Failed to delete document');
     } finally {
@@ -294,7 +295,7 @@ function DashboardContent() {
                   <div className="flex items-center space-x-4 text-xs text-[#77766E]">
                     <span className="flex items-center space-x-1">
                       <Clock className="w-3 h-3" />
-                      <span>{new Date(doc.created_at).toLocaleDateString()}</span>
+                      <span>{formatUtcTimestamp(doc.created_at)}</span>
                     </span>
                     <span>•</span>
                     <span>Pages: {doc.page_count}</span>
@@ -302,7 +303,7 @@ function DashboardContent() {
                 </div>
 
                 {/* Action Button Set */}
-                <div className="flex items-center space-x-2 w-full md:w-auto justify-end pt-2 md:pt-0">
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end pt-2 md:pt-0">
                   <Link
                     href={`/studio/${doc.id}`}
                     className="px-3 py-1.5 bg-[#173D32] hover:bg-[#315D49] text-[#FFFFFF] rounded text-xs font-medium transition-colors flex items-center space-x-1"
@@ -325,20 +326,47 @@ function DashboardContent() {
                     {t('tabMissing')}
                   </Link>
                   <Link
+                    href={`/pdf-preview/${doc.id}`}
+                    className="px-2.5 py-1.5 bg-[#EEF7F2] hover:bg-[#E3F3EC] text-[#1E5E45] border border-[#A3D4BE] rounded text-xs font-medium transition-colors flex items-center space-x-1"
+                    title={t('openPdfPreviewBtn')}
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">PDF Map</span>
+                  </Link>
+                  <Link
                     href={`/reports/${doc.id}`}
                     className="px-2.5 py-1.5 bg-[#FAF6F0] hover:bg-[#FFFFFF] text-[#173D32] border border-[#D8D0C3] rounded text-xs font-medium transition-colors"
                     title="Report Brief"
                   >
                     <Download className="w-3.5 h-3.5" />
                   </Link>
-                  <button
-                    onClick={() => handleDelete(doc.id)}
-                    disabled={deletingId === doc.id}
-                    className="p-1.5 text-[#77766E] hover:text-[#992E2E] rounded transition-colors"
-                    title="Delete Document"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {confirmDeleteId === doc.id ? (
+                    <div className="flex items-center space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(doc.id)}
+                        disabled={deletingId === doc.id}
+                        className="px-2 py-1 bg-[#992E2E] text-white rounded text-[11px] font-semibold"
+                      >
+                        {deletingId === doc.id ? '...' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 bg-[#EAE1D1] text-[#173D32] rounded text-[11px]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteId(doc.id)}
+                      className="p-1.5 text-[#77766E] hover:text-[#992E2E] rounded transition-colors"
+                      title="Delete Document"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

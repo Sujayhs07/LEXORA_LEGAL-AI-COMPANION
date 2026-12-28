@@ -18,9 +18,10 @@ import { useLanguage } from '@/lib/language-context';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
 import { DocumentItem, AnalysisResult, RiskFinding } from '@/lib/types';
+import { speakText, stopSpeaking } from '@/lib/voice-engine';
 import { 
   AlertTriangle, ShieldAlert, ArrowLeft, ArrowRight, 
-  ExternalLink, Download, CheckCircle2, Filter
+  ExternalLink, Download, CheckCircle2, Filter, Volume2, VolumeX
 } from 'lucide-react';
 
 export default function RiskCenterPage() {
@@ -42,9 +43,38 @@ function RiskCenterContent() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [severityFilter, setSeverityFilter] = useState<string>('All');
+  const [speakingRiskId, setSpeakingRiskId] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const toggleSpeakRisk = (risk: RiskFinding) => {
+    if (speakingRiskId === risk.id) {
+      stopSpeaking();
+      setSpeakingRiskId(null);
+      return;
+    }
+    const text =
+      language === 'kn'
+        ? risk.explanation_kn || risk.explanation_en
+        : language === 'hi'
+        ? risk.explanation_hi || risk.explanation_en
+        : risk.explanation_en;
+    speakText(`${risk.clause_reference}. ${text}`, {
+      language,
+      onStart: () => setSpeakingRiskId(risk.id),
+      onEnd: () => setSpeakingRiskId(null),
+      onError: () => setSpeakingRiskId(null),
+    });
+  };
 
   useEffect(() => {
     if (!user) return;
+    if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -193,9 +223,23 @@ function RiskCenterContent() {
                   </span>
                   <span className="text-xs font-semibold text-[#173D32]">{risk.category}</span>
                 </div>
-                <span className="text-xs text-[#77766E] font-mono bg-[#FFFFFF] px-2 py-0.5 rounded border border-[#D8D0C3]">
-                  {risk.clause_reference}
-                </span>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSpeakRisk(risk)}
+                    className={`px-2 py-0.5 rounded border text-[11px] font-semibold flex items-center space-x-1 transition-colors ${
+                      speakingRiskId === risk.id
+                        ? 'bg-[#992E2E] text-white border-[#992E2E]'
+                        : 'bg-[#FFFFFF] hover:bg-[#EAE1D1] text-[#173D32] border-[#D8D0C3]'
+                    }`}
+                  >
+                    {speakingRiskId === risk.id ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3 text-[#B77B50]" />}
+                    <span>{speakingRiskId === risk.id ? t('voiceStopBtn') : t('voiceListenBtn')}</span>
+                  </button>
+                  <span className="text-xs text-[#77766E] font-mono bg-[#FFFFFF] px-2 py-0.5 rounded border border-[#D8D0C3]">
+                    {risk.clause_reference}
+                  </span>
+                </div>
               </div>
 
               {/* Verbatim Excerpt */}
