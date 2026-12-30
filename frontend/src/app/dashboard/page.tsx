@@ -19,9 +19,9 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import { api } from '@/lib/api';
 import { DocumentItem, UserSessionItem } from '@/lib/types';
 import TextLoop from '@/components/ui/TextLoop';
-import { 
-  FileText, Upload, Plus, Trash2, ArrowRight, 
-  AlertTriangle, ShieldCheck, Clock, Sparkles, 
+import {
+  FileText, Upload, Plus, Trash2, ArrowRight,
+  AlertTriangle, ShieldCheck, Clock, Sparkles,
   ExternalLink, Download, Search, CheckCircle2, KeyRound, LogOut, FilePlus2
 } from 'lucide-react';
 
@@ -97,7 +97,7 @@ function DashboardContent() {
 
   const filteredDocs = documents.filter(doc => {
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          doc.category.toLowerCase().includes(searchQuery.toLowerCase());
+      doc.category.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCat = selectedCategory === 'All' || doc.category === selectedCategory;
     return matchesSearch && matchesCat;
   });
@@ -133,16 +133,16 @@ function DashboardContent() {
             language === 'kn'
               ? `${documents.length} ದಾಖಲೆಗಳು · ಸ್ಟುಡಿಯೋ AI ಮಾರ್ಗದರ್ಶನ · PDF ಸೇರ್ಪಡೆ ನಕ್ಷೆ · ಧ್ವನಿ ಸಹಾಯಕ`
               : language === 'hi'
-              ? `${documents.length} दस्तावेज़ · स्टूडियो AI मार्गदर्शन · PDF सुधार नक्शा · वॉइस रोबोट तैयार`
-              : `${documents.length} Archived Contracts · Studio AI Guidance · Structural PDF Map · Voice Robot Ready`
+                ? `${documents.length} दस्तावेज़ · स्टूडियो AI मार्गदर्शन · PDF सुधार नक्शा · वॉइस रोबोट तैयार`
+                : `${documents.length} Archived Contracts · Studio AI Guidance · Structural PDF Map · Voice Robot Ready`
           }
           shape="line"
-          speed={62}
+          speed={50}
           direction="forward"
           separator="✦"
           curviness={0}
           tilt={0}
-          fontSize={24}
+          fontSize={18}
           fontWeight={700}
           letterSpacing={2}
           uppercase={language === 'en'}
@@ -150,7 +150,7 @@ function DashboardContent() {
           ribbon
           ribbonColor="#173D32"
           ribbonWidth={56}
-          edgeFade={0.14}
+          edgeFade={0.19}
           cross={false}
           draggable
           pauseOnHover
@@ -254,11 +254,10 @@ function DashboardContent() {
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded transition-colors whitespace-nowrap ${
-                selectedCategory === cat
-                  ? 'bg-[#173D32] text-[#FFFFFF] font-medium'
-                  : 'bg-[#FAF6F0] text-[#77766E] border border-[#D8D0C3] hover:text-[#173D32]'
-              }`}
+              className={`px-3 py-1.5 rounded transition-colors whitespace-nowrap ${selectedCategory === cat
+                ? 'bg-[#173D32] text-[#FFFFFF] font-medium'
+                : 'bg-[#FAF6F0] text-[#77766E] border border-[#D8D0C3] hover:text-[#173D32]'
+                }`}
             >
               {cat}
             </button>
@@ -306,11 +305,10 @@ function DashboardContent() {
                     <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#E2EAE6] text-[#173D32] border border-[#B8AE9F]/50">
                       {doc.category}
                     </span>
-                    <span className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded ${
-                      doc.status === 'analyzed' 
-                        ? 'bg-[#EEF7F2] text-[#1E5E45] border border-[#A3D4BE]' 
-                        : 'bg-[#FEF7EE] text-[#9E641B] border border-[#E8CBA1]'
-                    }`}>
+                    <span className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded ${doc.status === 'analyzed'
+                      ? 'bg-[#EEF7F2] text-[#1E5E45] border border-[#A3D4BE]'
+                      : 'bg-[#FEF7EE] text-[#9E641B] border border-[#E8CBA1]'
+                      }`}>
                       {doc.status}
                     </span>
                     <span className="text-xs text-[#77766E] font-mono">
@@ -323,7 +321,7 @@ function DashboardContent() {
                       {doc.title}
                     </Link>
                   </h3>
-                  
+
                   <div className="flex items-center space-x-4 text-xs text-[#77766E]">
                     <span className="flex items-center space-x-1">
                       <Clock className="w-3 h-3" />
